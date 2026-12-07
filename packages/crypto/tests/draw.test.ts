@@ -11,12 +11,14 @@ import {
   decodeHat,
   decodeJoinProof,
   decodeLeaveProof,
+  decodeMixCall,
   decodePieces,
   decodeReveal,
   emptyHat,
   encodeHat,
   encodeJoinProof,
   encodeLeaveProof,
+  encodeMixCall,
   encodePieces,
   encodeReveal,
   findBadMixRound,
@@ -186,6 +188,10 @@ describe("leaving and redrawing", () => {
     const { hat, proof } = mixAgain(ctx, final, rng);
     expect(verifyMix(ctx, final, hat, proof)).toBe(true);
     expect(verifyMix({ ...ctx, redraws: 0 }, final, hat, proof)).toBe(false);
+    const call = encodeMixCall(proof, hat.cards.length);
+    expect(verifyMix(ctx, final, hat, decodeMixCall(call, hat.cards.length))).toBe(true);
+    expect(() => decodeMixCall(call, hat.cards.length + 1)).toThrow(/size/);
+    expect(() => decodeMixCall(call.subarray(1), hat.cards.length)).toThrow(/version/);
     const again = secrets.map((s, i) => openPieces(ctxFor(members[i]!, 4, 1), hat, s, rng));
     const to = secrets.map((s) => members.indexOf(readRecipient(REF, hat, s, again, members)!));
     expect(to.every((r, j) => r >= 0 && r !== j)).toBe(true);

@@ -12,9 +12,13 @@ import {
   GROUP_ORDER,
   emptyHat,
   encodeHat,
+  encodeJoinProof,
+  encodeLeaveProof,
   encodeLock,
+  encodeMixCall,
   encodeMixOpening,
   encodePiece,
+  encodePieces,
   encodePoint,
   encodeReveal,
   encodeSigma,
@@ -25,13 +29,17 @@ import {
   join,
   joinMixInput,
   leave,
+  mixAgain,
   mixBits,
   namePoint,
+  newLinkKey,
   openPieces,
   permFrom,
   planFrom,
   proveReveal,
   publicKeys,
+  requestMessage,
+  signRequest,
 } from "../src/index.ts";
 import { bigToBytes, encodeScalar } from "../src/curve.ts";
 import { bitAt } from "../src/mix.ts";
@@ -263,6 +271,58 @@ ${[
   .map((s) => "\t" + s)
   .join("\n")}
 \t},
+}
+`);
+
+// Whole call arguments, read by the slice readers the realm uses.
+const rctx = at(members[0]!, 5, 1);
+const again = mixAgain(rctx, final, rng);
+const againBits = mixBits(rctx, final, again.hat, again.proof.commits);
+const againOne = [...Array(80).keys()].find((r) => bitAt(againBits, r) === 1)!;
+const link = newLinkKey(new Uint8Array(32).fill(7));
+const reqName = "Élodie 🎅";
+emit(`var vecCalls = struct {
+\tjoin       string
+\tjoinLocks  int
+\tjoinLock1  string
+\tjoinX      string
+\tjoinY      string
+\tjoinTag    string
+\tjoinAddr   string
+\tjoinInHash string
+\tleave      string
+\tleaveIndex int
+\tleaveUnl2  string
+\tpieces     string
+\tmixCtx     Context
+\tmixOut     string
+\tmixCall    string
+\tmixRound   int
+}{
+\tjoin:       ${hex(encodeJoinProof(joins[kj]!))},
+\tjoinLocks:  ${joins[kj]!.locks.length},
+\tjoinLock1:  ${hex(encodeLock(l1))},
+\tjoinX:      ${pt(keys[kj]!.X)},
+\tjoinY:      ${pt(keys[kj]!.Y)},
+\tjoinTag:    ${pt(joins[kj]!.tag)},
+\tjoinAddr:   ${JSON.stringify(members[kj])},
+\tjoinInHash: ${hex(hatHash(ref, input))},
+\tleave:      ${hex(encodeLeaveProof(lv.proof))},
+\tleaveIndex: ${lv.proof.index},
+\tleaveUnl2:  ${hex(encodeUnlock(u2))},
+\tpieces:     ${hex(encodePieces(pieces))},
+\tmixCtx:     ${ctxLit(rctx)},
+\tmixOut:     ${hex(encodeHat(again.hat))},
+\tmixCall:    ${hex(encodeMixCall(again.proof, again.hat.cards.length))},
+\tmixRound:   ${againOne},
+}
+
+var vecRequest = struct{ address, name, msg, pub, sig string }{
+\taddress: ${JSON.stringify(members[2])},
+\tname:    ${JSON.stringify(reqName)},
+\tmsg:     ${hex(requestMessage(ref, members[2]!, reqName))},
+\tpub:     ${hex(link.publicKey)},
+\tsig:     ${hex(signRequest(link.secretKey, ref, members[2]!, reqName))},
 }
 `);
 
