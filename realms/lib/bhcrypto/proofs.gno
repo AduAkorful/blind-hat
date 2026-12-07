@@ -28,21 +28,36 @@ func VerifyOwnCard(ctx Context, X Point, h Hat, proof []byte) (int, bool) {
 }
 
 func verifyOwnership(kind string, ctx Context, X Point, h Hat, proof []byte) (int, bool) {
-	if len(proof) != 4+64 {
+	k, ok := OwnershipIndex(proof)
+	if !ok || k >= len(h.Cards) {
 		return 0, false
 	}
-	k := int(uint32(proof[0])<<24 | uint32(proof[1])<<16 | uint32(proof[2])<<8 | uint32(proof[3]))
-	if k < 0 || k >= len(h.Cards) {
-		return 0, false
+	return k, verifyOwnershipAt(kind, ctx, X, h.Base, h.Cards[k].Tag, proof)
+}
+
+// VerifyRevealAt is VerifyReveal given only the hat's base and the tag of the
+// card the proof names (see OwnershipIndex), so the realm decodes one card.
+func VerifyRevealAt(ctx Context, X, base, tag Point, proof []byte) bool {
+	return verifyOwnershipAt("reveal", ctx, X, base, tag, proof)
+}
+
+// VerifyOwnCardAt is VerifyOwnCard given only the base and the named card's tag.
+func VerifyOwnCardAt(ctx Context, X, base, tag Point, proof []byte) bool {
+	return verifyOwnershipAt("own", ctx, X, base, tag, proof)
+}
+
+func verifyOwnershipAt(kind string, ctx Context, X, base, tag Point, proof []byte) bool {
+	k, ok := OwnershipIndex(proof)
+	if !ok {
+		return false
 	}
-	ok := verifySigma(statement{
+	return verifySigma(statement{
 		kind:    kind,
 		ctx:     ctx,
 		index:   uint32(k),
-		bases:   [][]Point{{Generator()}, {h.Base}},
-		publics: []Point{X, h.Cards[k].Tag},
+		bases:   [][]Point{{Generator()}, {base}},
+		publics: []Point{X, tag},
 	}, proof[4:])
-	return k, ok
 }
 
 // VerifyLock checks one lock from a registration: card k changed only by y·c1.
@@ -89,7 +104,16 @@ func verifyLockLike(kind string, ctx Context, Y Point, k int, c1, added Point, p
 // piece is D | E | e | z_y | z_r, as in the Open proof.
 func VerifyPiece(ctx Context, Y Point, k int, h Hat, piece []byte) bool {
 	n := len(h.Cards)
-	if len(piece) != 2*64+3*32 || k < 0 || k >= n {
+	if k < 0 || k >= n {
+		return false
+	}
+	return VerifyPieceAt(ctx, Y, k, h.Base, h.Cards[k], h.Cards[(k-1+n)%n].Tag, piece)
+}
+
+// VerifyPieceAt is VerifyPiece given only the hat's base, card k, and the tag
+// on card k−1, so the realm decodes two cards.
+func VerifyPieceAt(ctx Context, Y Point, k int, base Point, card Card, prevTag Point, piece []byte) bool {
+	if len(piece) != pieceBytes || k < 0 {
 		return false
 	}
 	D, ok := DecodePoint(piece[:64], false)
@@ -101,12 +125,11 @@ func VerifyPiece(ctx Context, Y Point, k int, h Hat, piece []byte) bool {
 		return false
 	}
 	var none Point
-	T := h.Cards[(k-1+n)%n].Tag
 	return verifySigma(statement{
 		kind:    "open",
 		ctx:     ctx,
 		index:   uint32(k),
-		bases:   [][]Point{{Generator(), none}, {none, h.Base}, {Neg(h.Cards[k].C1), T}},
+		bases:   [][]Point{{Generator(), none}, {none, base}, {Neg(card.C1), prevTag}},
 		publics: []Point{Y, D, E},
 	}, piece[128:])
 }
