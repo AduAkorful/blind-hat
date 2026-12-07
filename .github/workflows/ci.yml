@@ -36,8 +36,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - name: Gno test vectors match the TypeScript crypto
+      - name: Gno test vectors match the TypeScript crypto and ornaments
         run: |
           npm run vectors -w @blind-hat/crypto
-          git diff --exit-code realms/lib/bhcrypto/vectors_test.gno
+          npm run vectors -w @blind-hat/ornament
+          git diff --exit-code realms/lib/bhcrypto/vectors_test.gno realms/lib/ornament/vectors_test.gno realms/editions/y2026/vectors_test.gno
       - run: npm run build
