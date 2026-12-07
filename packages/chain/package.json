@@ -5,7 +5,8 @@
   "description": "Realm paths, call encoding and RPC reads, shared by the app, the backend and the checker",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./rounds": "./scripts/rounds.ts"
   },
   "scripts": {
     "test": "vitest run --passWithNoTests --testTimeout=600000 --hookTimeout=600000",

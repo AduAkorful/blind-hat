@@ -63,3 +63,25 @@ export {
   txHash,
 } from "./fetch.ts";
 export { type Sender, type Sent, MAX_GAS, sendCall, senderAddress } from "./send.ts";
+export {
+  type Finding,
+  HatBook,
+  changeContext,
+  checkChange,
+  checkOpen,
+  emptyHatBytes,
+  fromHex,
+  hatHashBytes,
+} from "./check.ts";
+export {
+  type ChangeResult,
+  type OpenResult,
+  type RoundReport,
+  type TxSource,
+  blockSource,
+  checkRound,
+  fillHatBook,
+  hasStarted,
+  reportClean,
+  roundRef,
+} from "./checkround.ts";
