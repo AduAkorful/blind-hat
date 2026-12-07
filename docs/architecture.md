@@ -8,7 +8,7 @@
  ├─ uses packages/crypto               ├─ flags a failing proof
  └─ signs with the member's wallet     ├─ indexes rounds, keeps notifications
             │                          ├─ relays link requests for wallets with no GNOT
-            ▼                          └─ turns ornament SVG into share images
+            ▼                          └─ (later) web push, share images
  realm (realms/blindhat) ◄─────────────┘ reads the chain, holds no draw secrets
  ├─ rounds, members, the current hat (older ones by hash), dates, pots
  ├─ checks key, reveal and flagged proofs (realms/lib/bhcrypto, BN254)
@@ -76,13 +76,13 @@ npm run sheet -w @blind-hat/ornament -- sheet.html   # a sample sheet of ornamen
 - **How it stores it:** each round is one small struct. Its members, history entries, flags and link requests are packed into one string each (`codec.gno`), and its invitations and links are plain maps. Profiles and wallet records sit in 32 maps chosen by the address's last character. Storage deposit is the realm's main cost, and on gno.land every tree node or struct of its own costs 1–2 KB whatever it holds, while a packed string costs little more than its bytes. A call unpacks the members it needs and packs them back before it returns.
 - **What it checks itself:**
   - at Join, the key proof, and that the new hat has one more card and the right lock sum;
-  - at Leave, the leaver's own card, one card fewer and the lock sum;
+  - at Leave, the leaver's own card, one card fewer, the lock sum, and that the hat's base is unchanged (no flag looks at the base);
   - at Open, the salt against the hash committed at Join;
   - at Reveal, the reveal proof;
   - on a flag, the one part named: a lock, a cut-and-choose round of a mix, an unlock, an open piece or a malformed card. The evidence is the transaction's own bytes, matched against the stored hashes.
 - **What it leaves to checkers:** whole mix proofs. Anyone who finds a failing part calls `Flag`. A flag that holds removes and bars the cheater and winds the hat back; a false one fails and costs only its sender's gas.
 - **Winding back:** a removal before Start, an upheld flag and a redraw all name the hat version to return to. `Restore` takes those bytes from the old transaction and checks them against the stored hash. Everyone who registered later rejoins, and after a redraw everyone else mixes once more.
-- **Money:** `Create` takes the host's GNOT into a gas pot and an optional Detective pot. Invitations and approvals send each member a starter amount, a relayed link request pays its relayer a fixed fee, Detectives share their pot from a week after reveal night, and the host takes back the rest.
+- **Money:** `Create` takes the host's GNOT into a gas pot and an optional Detective pot. Invitations and approvals send each member a starter amount, a relayed link request pays its relayer a fixed fee (60,000 ugnot, set from the measured cost of relaying one), Detectives share their pot from a week after reveal night, and the host takes back the rest.
 - **Keepsakes** mint on a member's first Guess, Reveal or Keep from exchange day. They cannot be transferred. A keepsake lives in its member's record: its id is `<round>-<place>`, and it keeps only the edition year, the name and the time it was minted. `Keepsakes()` is a read-only GRC721 teller worked out from those records, so a mint adds no ledger entries, and every write to it fails. `TokenURI` points at a JSON page in the usual NFT shape, whose image is the SVG drawn on read with the live badge charms.
 - **Pages:** `Render` serves the home page, each round, each profile, each keepsake's page, SVG and metadata, and a JSON view of a round (`api/round/<id>`) for the app and the backend.
 
@@ -91,6 +91,29 @@ npm run fixtures -w @blind-hat/chain   # regenerate realms/blindhat/fixtures_tes
 ```
 
 The realm tests play whole rounds from these fixtures: one honest round from `Create` to `Refund`, and one where every kind of cheat is flagged and removed. CI regenerates the fixtures and fails if they differ.
+
+## Checking a round
+
+The realm checks only what it must. Whole mix proofs, every unlock and every open piece are checked offchain, by the backend and by anyone running `blindhat-check`. Both use one checker in `packages/chain`.
+
+- **Reading the chain** (`packages/chain`): a small protobuf codec for gno.land's `std.Tx` and `vm.MsgCall` (`wire.ts`, `tx.ts`), secp256k1 keys and signing (`key.ts`), a JSON-RPC client (`rpc.ts`), and the round's JSON view (`realm.ts`). The realm records the block height of every change and every Open, so a proof is fetched from that one block and matched by its hash (`fetch.ts`).
+- **The checker** (`check.ts`, `checkround.ts`) takes bytes and returns findings, with no network calls of its own. Each finding is the exact call that proves it: `Flag` with a part (`lock`, `mix`, `unlock`, `hat`) and index, or `FlagOpen` with a piece. A change that fails in a way no flag can show, which the realm's own checks should make impossible, is reported as unflaggable. Live changes are checked in step order, then the Opens after Start.
+- **`blindhat-check <round>`** (`apps/check`) prints one line per change and Open, and for each finding writes the evidence to files and prints the `gnokey maketx call` that would flag it. It sends nothing and holds no key. Exit code 0 means every check passed, 1 a finding, 2 a usage or network error.
+- **The backend** (`apps/backend`) follows the chain block by block and keeps an index in `node:sqlite`, all of it rebuildable from the chain:
+  - it checks each change and Open in a worker thread seconds after it lands;
+  - on a finding it sends the flag from its own wallet, after simulating it. Nothing is sent from exchange day on, when the realm stops taking flags, and a flag that fails is recorded, not retried;
+  - when a wind-back waits for an old hat, it sends `Restore` with the bytes from the transaction that made it;
+  - it relays link requests (`POST /relay`) after checking them offline, with limits per address and per round;
+  - it works out each wallet's in-app notifications from public data (`GET /wallets/<addr>/notifications`), so reading them needs no signature.
+
+  The rest of its API: `GET /healthz`, `/rounds/<id>` (the round with each change's check status and the checker's address), `/rounds/<id>/changes/<step>` (that change's transaction), `/rounds/<id>/hats/<hash>`, and `/wallets/<addr>/rounds`. Its settings are listed in `apps/backend/.env.example`; without `CHECKER_KEY` it checks but sends nothing.
+
+```bash
+npm run key -w @blind-hat/backend      # make the backend's wallet key in apps/backend/.env; prints the address to fund
+npm run dev -w @blind-hat/backend      # follow a local gnodev and serve on port 8787
+node apps/check/src/main.ts 1          # check round 1 on a local gnodev
+node apps/check/src/main.ts 1 --network onyx --realm gno.land/r/<publisher>/blindhat/v1
+```
 
 ## Networks
 
