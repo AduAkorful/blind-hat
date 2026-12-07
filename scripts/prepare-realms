@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Writes a deployable copy of realms/ for one publisher. The sources use gnodev's
+# default test1 address so tests run in place; this rewrites it to the publisher
+# and leaves the tests out.
+set -euo pipefail
+
+address_pattern='^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$'
+if [[ $# -ne 2 || ! $1 =~ $address_pattern || -e $2 ]]; then
+  echo 'Usage: prepare-realms <publisher-gno-address> <new-output-directory>' >&2
+  exit 2
+fi
+
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+publisher=$1
+output=$2
+local_publisher=g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
+
+while IFS= read -r mod; do
+  src=$(dirname -- "$mod")
+  dest=$output/${src#"$repo/realms/"}
+  mkdir -p -- "$dest"
+  shopt -s nullglob
+  for file in "$src"/*.gno "$src"/gnomod.toml; do
+    [[ $(basename -- "$file") == *_test.gno ]] && continue
+    sed "s|$local_publisher|$publisher|g" "$file" > "$dest/$(basename -- "$file")"
+  done
+  shopt -u nullglob
+done < <(find "$repo/realms" -name gnomod.toml | sort)
+echo "Wrote $output for $publisher"

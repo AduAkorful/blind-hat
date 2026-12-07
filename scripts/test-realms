@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Tests and lints every Gno package under realms/.
+set -euo pipefail
+
+: "${GNO:=gno}"
+: "${GNOROOT:?Set GNOROOT to the gno v1.8.0-rc.1 source checkout that matches GNO}"
+export GNOROOT
+
+version=$("$GNO" version 2>/dev/null || true)
+[[ $version == 'gno version: v1.8.0-rc.1' ]] || {
+  echo "Use gno v1.8.0-rc.1 (found: ${version:-no gno binary at $GNO})." >&2
+  exit 1
+}
+
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+while IFS= read -r mod; do
+  dir=$(dirname -- "$mod")
+  name=${dir#"$repo/"}
+  echo "== gno test ($name)"
+  (cd "$dir" && "$GNO" test .)
+  echo "== gno lint ($name)"
+  (cd "$dir" && "$GNO" lint .)
+done < <(find "$repo/realms" -name gnomod.toml | sort)
