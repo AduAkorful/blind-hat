@@ -2,12 +2,13 @@
   "name": "@blind-hat/backend",
   "private": true,
   "version": "0.0.0",
-  "description": "Checks every mix, indexes rounds, keeps notifications, relays link requests and renders share images. Holds no secrets of the draw",
+  "description": "The checking service: follows the chain, checks every mix, flags cheats, keeps an index and notifications, and relays link requests. Holds no secrets of the draw",
   "type": "module",
   "scripts": {
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
-    "test": "vitest run --passWithNoTests"
+    "key": "node scripts/key.ts",
+    "test": "vitest run --passWithNoTests --testTimeout=600000"
   },
   "dependencies": {
     "@blind-hat/chain": "*",

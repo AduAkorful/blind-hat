@@ -8,3 +8,6 @@ coverage/
 .env.local
 .env.*.local
 *.tsbuildinfo
+*.db
+*.db-wal
+*.db-shm
