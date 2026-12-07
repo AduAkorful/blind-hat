@@ -1,0 +1,10 @@
+/AGENTS.md
+/plans/
+/.claude/
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
