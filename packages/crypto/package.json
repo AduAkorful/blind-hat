@@ -1,0 +1,17 @@
+{
+  "name": "@blind-hat/crypto",
+  "private": true,
+  "version": "0.0.0",
+  "description": "BN254 cards, mixes and proofs, shared by the app, the backend and the checker",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0"
+  }
+}

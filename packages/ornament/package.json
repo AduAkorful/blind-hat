@@ -1,0 +1,16 @@
+{
+  "name": "@blind-hat/ornament",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Seeded keepsake ornament generator; must give the same SVG as realms/lib/ornament",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0"
+  }
+}

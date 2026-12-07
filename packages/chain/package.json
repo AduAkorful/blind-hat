@@ -1,0 +1,13 @@
+{
+  "name": "@blind-hat/chain",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Realm paths, call encoding and RPC reads, shared by the app, the backend and the checker",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests"
+  }
+}
