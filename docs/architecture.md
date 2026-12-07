@@ -26,7 +26,7 @@
 
 ## Shared code
 
-`packages/crypto` and `realms/lib/bhcrypto` must hash and encode the same way. `packages/ornament` and `realms/lib/ornament` must draw the same SVG. The TypeScript side writes test vectors that the Gno tests check.
+`packages/crypto` and `realms/lib/bhcrypto` must hash and encode the same way. `packages/ornament` and `realms/lib/ornament` with `realms/editions/*` must draw the same SVG. The TypeScript side writes test vectors that the Gno tests check.
 
 ### The draw's cryptography
 
@@ -50,6 +50,23 @@ npm run bench -w @blind-hat/crypto -- 8 30   # time a whole round
 ```
 
 CI regenerates the vectors and fails if they differ from the committed file.
+
+### The keepsake ornament
+
+The realm stores a keepsake's inputs, not its picture, and draws the SVG when it is read. That keeps each token small and lets badge charms appear without a new transaction.
+
+- **The toolkit** (`packages/ornament/src/toolkit.ts`, `realms/lib/ornament`) holds what every year shares:
+  - the `Input` (seed, round seed, name, occasion, charms, bare);
+  - seeded bytes from SHA-256;
+  - integer trig tables, XML escaping and initials.
+- **An edition** (`packages/ornament/src/editions/y2026.ts`, `realms/editions/y2026`) holds one year's palettes and parts, and offers `Render` and `Traits`. A published edition never changes; a new year is a new package.
+
+Both sides use integers only and build one SVG string, so the app's preview is byte for byte what the realm draws.
+
+```bash
+npm run vectors -w @blind-hat/ornament   # regenerate the toolkit and y2026 vectors
+npm run sheet -w @blind-hat/ornament -- sheet.html   # a sample sheet of ornaments to look at
+```
 
 ## Networks
 
