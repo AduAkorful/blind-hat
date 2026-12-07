@@ -33,8 +33,11 @@ const (
 	prizeWindow int64 = 7 * 24 * 60 * 60
 
 	// relayFee is paid from the gas pot to whoever sends a link request for
-	// someone else (normally the checking service).
-	relayFee int64 = 20_000
+	// someone else (normally the checking service). Measured on gnodev, a
+	// relayed Request uses 13.1–13.3M gas and stores 318 bytes: at Onyx's prices
+	// (1 ugnot per 1,000 gas, 100 ugnot per byte) and the 20% extra gas a
+	// sender asks for, about 47,500 ugnot, or 51,500 with a 40-byte name.
+	relayFee int64 = 60_000
 
 	maxTitle = 80
 	maxRules = 1000
@@ -143,6 +146,7 @@ type member struct {
 	Asked    bool // the host asked them to leave
 	Opened   bool
 	Pieces   string // hash of their open pieces
+	OpenedAt int64  // block height of their Open, so readers can fetch the pieces
 	Guess    address
 	Card     int // revealed card, -1 until revealed
 
@@ -431,7 +435,7 @@ func (r *round) active() []*member {
 func (m *member) pack() string {
 	p := &packer{}
 	p.str(m.Addr.String()).str(m.Name).str(m.Wish).str(m.X).str(m.Y).str(m.SaltHash).str(m.Salt)
-	p.num(int64(m.joinPos)).num(int64(m.mixPos)).str(m.Out).bit(m.Asked).bit(m.Opened).str(m.Pieces)
+	p.num(int64(m.joinPos)).num(int64(m.mixPos)).str(m.Out).bit(m.Asked).bit(m.Opened).str(m.Pieces).num(m.OpenedAt)
 	p.str(m.Guess.String()).num(int64(m.Card))
 	p.str(m.Keepsake).num(int64(m.KeptYear)).str(m.KeptName).num(m.KeptAt).bit(m.Claimed)
 	return p.done()
@@ -441,7 +445,7 @@ func unpackMember(s string) *member {
 	u := &unpacker{s: s}
 	m := &member{}
 	m.Addr, m.Name, m.Wish, m.X, m.Y, m.SaltHash, m.Salt = address(u.str()), u.str(), u.str(), u.str(), u.str(), u.str(), u.str()
-	m.joinPos, m.mixPos, m.Out, m.Asked, m.Opened, m.Pieces = int(u.num()), int(u.num()), u.str(), u.bit(), u.bit(), u.str()
+	m.joinPos, m.mixPos, m.Out, m.Asked, m.Opened, m.Pieces, m.OpenedAt = int(u.num()), int(u.num()), u.str(), u.bit(), u.bit(), u.str(), u.num()
 	m.Guess, m.Card = address(u.str()), int(u.num())
 	m.Keepsake, m.KeptYear, m.KeptName, m.KeptAt, m.Claimed = u.str(), int(u.num()), u.str(), u.num(), u.bit()
 	return m

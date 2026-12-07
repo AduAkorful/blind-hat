@@ -96,6 +96,10 @@ func Leave(cur realm, id uint64, hat, proof []byte) {
 	if bhcrypto.Add(lockSum(r.hat), bhcrypto.Neg(point(m.Y))) != lockSum(hat) {
 		panic("The new hat's lock sum must drop your key.")
 	}
+	// No flag looks at the base, so a leave must keep it as it is.
+	if string(hat[1:65]) != string(r.hat[1:65]) {
+		panic("A leave keeps the hat's base.")
+	}
 	r.record(cur, kindLeave, who, hat, proof)
 	m.Out = outLeft
 }
@@ -280,7 +284,7 @@ func (r *round) rewind(cur realm, p int, redraw bool, evidence []byte) {
 		r.opened = 0
 		r.RoundSeed = ""
 		for _, m := range members {
-			m.Opened, m.Pieces, m.Salt = false, "", ""
+			m.Opened, m.Pieces, m.Salt, m.OpenedAt = false, "", "", 0
 		}
 	} else if r.mixFrom > p {
 		r.mixFrom = p

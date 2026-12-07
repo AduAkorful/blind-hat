@@ -2,6 +2,7 @@ package blindhat
 
 import (
 	"chain"
+	"chain/runtime"
 	"crypto/sha256"
 
 	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/blindhat/bhcrypto/v1"
@@ -36,7 +37,7 @@ func Open(cur realm, id uint64, salt, pieces []byte) {
 		panic("Send one piece for every card.")
 	}
 	ph := sha256.Sum256(pieces)
-	m.Pieces, m.Salt, m.Opened = string(ph[:]), string(salt), true
+	m.Pieces, m.Salt, m.Opened, m.OpenedAt = string(ph[:]), string(salt), true, runtime.ChainHeight()
 	r.opened++
 	chain.Emit("Open", "id", idStr(id), "who", who.String())
 
