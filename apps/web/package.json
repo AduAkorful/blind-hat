@@ -1,0 +1,26 @@
+{
+  "name": "@blind-hat/web",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The Blind Hat app",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@blind-hat/chain": "*",
+    "@blind-hat/crypto": "*",
+    "@blind-hat/ornament": "*",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^8.4.1"
+  }
+}

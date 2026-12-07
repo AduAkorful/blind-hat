@@ -1,0 +1,17 @@
+{
+  "name": "@blind-hat/backend",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Checks every mix, indexes rounds, keeps notifications, relays link requests and renders share images. Holds no secrets of the draw",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@blind-hat/chain": "*",
+    "@blind-hat/crypto": "*",
+    "@blind-hat/ornament": "*"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/crypto"
+    },
+    {
+      "path": "packages/ornament"
+    },
+    {
+      "path": "packages/chain"
+    },
+    {
+      "path": "apps/web"
+    },
+    {
+      "path": "apps/backend"
+    },
+    {
+      "path": "apps/check"
+    }
+  ]
+}
