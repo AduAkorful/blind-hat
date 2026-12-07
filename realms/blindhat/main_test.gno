@@ -1,7 +1,9 @@
 package blindhat
 
 import (
+	"chain/runtime"
 	"encoding/hex"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -59,6 +61,11 @@ func TestMainRound(cur realm, t *testing.T) {
 		joinFx(cur, id, fx.Joins[0])
 	})
 	setTime(t0 + 2*hr)
+	moved := fx.Leave
+	moved.Hat = moved.Hat[:1] + moved.Hat[65:129] + moved.Hat[65:]
+	uassert.AbortsWithMessage(t, cur, "A leave keeps the hat's base.", func() {
+		leaveFx(cur, id, moved)
+	})
 	leaveFx(cur, id, fx.Leave)
 	uassert.Equal(t, outLeft, mem(r, "frank").Out)
 	uassert.Equal(t, uint32(7), r.step)
@@ -101,6 +108,9 @@ func TestMainRound(cur realm, t *testing.T) {
 		testing.SetRealm(user(o.Who))
 		Open(cross(cur), id, []byte(o.Salt), []byte(o.Pieces))
 	}
+	uassert.True(t, runtime.ChainHeight() > 0)
+	uassert.Equal(t, runtime.ChainHeight(), mem(r, "alice").OpenedAt)
+	uassert.True(t, strings.Contains(Render("api/round/"+idStr(id)), `"openHeight":`+strconv.FormatInt(runtime.ChainHeight(), 10)))
 	testing.SetRealm(user("watch"))
 	uassert.AbortsWithMessage(t, cur, "That piece checks out. The flag does not hold.", func() {
 		FlagOpen(cross(cur), id, addr("alice"), 2, []byte(fx.FirstOpens[0].Pieces))
