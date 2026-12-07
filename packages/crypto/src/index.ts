@@ -76,6 +76,7 @@ export {
   decodeJoinProof,
   decodeKeyProof,
   decodeLeaveProof,
+  decodeMixCall,
   decodeMixProof,
   decodePieces,
   decodeReveal,
@@ -84,6 +85,7 @@ export {
   encodeKeyProof,
   encodeLeaveProof,
   encodeLock,
+  encodeMixCall,
   encodeMixOpening,
   encodeMixProof,
   encodePiece,
@@ -94,3 +96,4 @@ export {
   fromBase64,
   toBase64,
 } from "./codec.ts";
+export { type LinkKey, newLinkKey, requestMessage, signRequest, verifyRequest } from "./link.ts";

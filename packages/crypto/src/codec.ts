@@ -161,6 +161,16 @@ export function decodeMixProof(b: Uint8Array, n: number): MixProof {
   return p;
 }
 
+/** A Mix call after a redraw: `version | mix proof`. `n` is the hat's size. */
+export const encodeMixCall = (p: MixProof, n: number): Uint8Array => concatBytes(Uint8Array.of(FORMAT_VERSION), encodeMixProof(p, n));
+export function decodeMixCall(b: Uint8Array, n: number): MixProof {
+  const r = new Reader(b);
+  r.version();
+  const p = readMix(r, n);
+  r.end();
+  return p;
+}
+
 // Join: version | X | Y | tag | key proof | n | n × (c2 | e | z) | mix proof
 export function encodeJoinProof(p: JoinProof): Uint8Array {
   return concatBytes(
