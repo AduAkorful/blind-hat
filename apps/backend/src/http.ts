@@ -122,7 +122,7 @@ export async function handle(api: Api, req: IncomingMessage, res: ServerResponse
       if (parts[2] === "rounds") {
         return ok(rounds.map(({ round: r, roles }) => ({ id: r.id, title: r.title, occasion: r.occasion, phase: r.phase, host: r.host, roles, exchangeAt: r.exchangeAt })));
       }
-      if (parts[2] === "notifications") return ok(notices(addr, rounds.map((r) => r.round), Math.floor(Date.now() / 1000)));
+      if (parts[2] === "notifications") return ok(notices(addr, rounds.map((r) => r.round), Math.floor(Date.now() / 1000), api.store.claimedAwards(addr)));
     }
     throw new HttpError(404, "not found");
   } catch (e) {

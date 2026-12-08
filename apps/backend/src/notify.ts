@@ -18,7 +18,8 @@ export type NoticeKind =
   | "reveal-night"
   | "prize"
   | "flag-upheld"
-  | "cancelled";
+  | "cancelled"
+  | "award";
 
 export interface Notice {
   /** Stable across reads, so the app can mark notices as seen. */
@@ -80,9 +81,41 @@ export function roundNotices(addr: string, r: RoundView, now: number): Notice[] 
   return sort(out);
 }
 
+/** The realm's launch awards ask for rounds of at least this many members. */
+const MIN_AWARD_GROUP = 6;
+
+/**
+ * The launch awards a wallet can claim, from the rounds it is part of:
+ * "first-round" once it holds a keepsake, "host" for a finished round it
+ * hosted, "detective" for naming its Santa; the last two in rounds of at
+ * least six. held lists the award keys it holds already. "watchdog" and
+ * "spark" come from the wallet's record, which the app reads from the realm.
+ */
+export function awardNotices(addr: string, rounds: RoundView[], held: ReadonlySet<string>): Notice[] {
+  const out: Notice[] = [];
+  const add = (key: string, r: RoundView, time: number, perRound: boolean) => {
+    if (held.has(key) || out.some((n) => n.id.startsWith(`award:${key}`))) return;
+    out.push({ id: `award:${key}${perRound ? `:${r.id}` : ""}`, round: r.id, kind: "award", time, path: `awards/${key}${perRound ? `/${r.id}` : ""}`, action: true });
+  };
+  for (const r of [...rounds].sort((a, b) => a.id - b.id)) {
+    if (r.cancelled) continue;
+    const active = r.members.filter((m) => m.out === "");
+    const me = active.find((m) => m.addr === addr);
+    if (me?.keepsake) add("first-round", r, me.keptAt, false);
+    if (active.length < MIN_AWARD_GROUP) continue;
+    if (r.host === addr && active.some((m) => m.keepsake !== "")) add("host", r, r.exchangeAt, true);
+    // Your Santa holds the card before yours; both must have revealed.
+    if (me && me.card >= 0 && me.guess !== "") {
+      const santa = active.find((m) => m.card === (me.card - 1 + active.length) % active.length);
+      if (santa?.addr === me.guess) add("detective", r, r.revealAt, true);
+    }
+  }
+  return out;
+}
+
 const sort = (ns: Notice[]): Notice[] => ns.sort((a, b) => b.time - a.time || a.id.localeCompare(b.id));
 
-/** The notices for a wallet across its rounds, newest first. */
-export function notices(addr: string, rounds: RoundView[], now: number): Notice[] {
-  return sort(rounds.flatMap((r) => roundNotices(addr, r, now)));
+/** The notices for a wallet across its rounds, newest first. held lists the award keys it holds. */
+export function notices(addr: string, rounds: RoundView[], now: number, held: ReadonlySet<string> = new Set()): Notice[] {
+  return sort([...rounds.flatMap((r) => roundNotices(addr, r, now)), ...awardNotices(addr, rounds, held)]);
 }

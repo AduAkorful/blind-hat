@@ -107,6 +107,12 @@ export class Store {
     }
   }
 
+  /** The award keys a wallet has claimed, from its indexed ClaimAward calls. */
+  claimedAwards(addr: string): Set<string> {
+    const rows = this.db.prepare("select msg from calls where func = 'ClaimAward' and caller = ?").all(addr) as { msg: string }[];
+    return new Set(rows.map((r) => (JSON.parse(r.msg) as { args: string[] }).args[0] ?? ""));
+  }
+
   addHat(round: number, bytes: Uint8Array): string | null {
     let hash: string;
     try {
