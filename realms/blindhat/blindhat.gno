@@ -13,7 +13,7 @@ import (
 	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/blindhat/bhcrypto/v1"
 )
 
-// publisher may add renderers for later yearly editions. prepare-realms
+// publisher may extend the occasions, designs and awards lists. prepare-realms
 // rewrites it to the deploying address.
 const publisher address = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
 
@@ -73,6 +73,8 @@ type state struct {
 	ID         uint64
 	Host       address
 	Occasion   string
+	Design     string // the design id its keepsakes are drawn in
+	Theme      string // the host's theme key; "" lets the round seed pick
 	Title      string
 	Rules      string
 	RegisterBy int64
@@ -150,10 +152,9 @@ type member struct {
 	Guess    address
 	Card     int // revealed card, -1 until revealed
 
-	// The keepsake: its token id, and what its ornament is drawn from that
-	// is fixed at mint.
+	// The keepsake: its token id, and the name it is drawn with, fixed at
+	// mint. The round holds its design and theme.
 	Keepsake string
-	KeptYear int
 	KeptName string
 	KeptAt   int64
 	Claimed  bool
@@ -189,8 +190,9 @@ var (
 
 // Create starts a round with the caller as host. GNOT sent with the call
 // funds the pots: detective ugnot go to the Detective pot, the rest to the
-// gas pot. revealAt 0 means no reveal night.
-func Create(cur realm, occasion, title, rules string, registerBy, drawBy, exchangeAt, revealAt, starter, detective int64, referrer address) uint64 {
+// gas pot. revealAt 0 means no reveal night. designID "" means the
+// occasion's default design; theme "" lets the round seed pick the colours.
+func Create(cur realm, occasion, designID, theme, title, rules string, registerBy, drawBy, exchangeAt, revealAt, starter, detective int64, referrer address) uint64 {
 	host := cur.Previous().Address()
 	sent := received()
 	if sent > 0 {
@@ -199,9 +201,7 @@ func Create(cur realm, occasion, title, rules string, registerBy, drawBy, exchan
 		// call frames, so it must be made here and not in a helper.
 		runtime.AssertOriginCall()
 	}
-	if occasion != occasionSecretSanta {
-		panic("Secret Santa is the only occasion for now.")
-	}
+	checkTheme(theme)
 	checkText(title, maxTitle, "title", false)
 	checkText(rules, maxRules, "rules", true)
 	now := time.Now().Unix()
@@ -209,6 +209,7 @@ func Create(cur realm, occasion, title, rules string, registerBy, drawBy, exchan
 		panic("Register by must be in the future.")
 	}
 	checkDates(registerBy, drawBy, exchangeAt, revealAt)
+	designID = pickDesign(occasion, designID, exchangeAt)
 	if starter < 0 || detective < 0 || detective > sent {
 		panic("The amounts do not add up.")
 	}
@@ -224,6 +225,8 @@ func Create(cur realm, occasion, title, rules string, registerBy, drawBy, exchan
 		ID:           nextID,
 		Host:         host,
 		Occasion:     occasion,
+		Design:       designID,
+		Theme:        theme,
 		Title:        title,
 		Rules:        rules,
 		RegisterBy:   registerBy,
@@ -267,6 +270,11 @@ func SetDates(cur realm, id uint64, registerBy, drawBy, exchangeAt, revealAt int
 	}
 	moveLater("reveal night", r.RevealAt, revealAt, now)
 	checkDates(registerBy, drawBy, exchangeAt, revealAt)
+	if r.StartedAt == 0 {
+		// The look is fixed from Start; before it, the design must still be
+		// available for the new exchange day.
+		checkSeason(mustDesign(r.Design), exchangeAt)
+	}
 	r.RegisterBy, r.DrawBy, r.ExchangeAt, r.RevealAt = registerBy, drawBy, exchangeAt, revealAt
 	chain.Emit("SetDates", "id", idStr(id))
 }
@@ -437,7 +445,7 @@ func (m *member) pack() string {
 	p.str(m.Addr.String()).str(m.Name).str(m.Wish).str(m.X).str(m.Y).str(m.SaltHash).str(m.Salt)
 	p.num(int64(m.joinPos)).num(int64(m.mixPos)).str(m.Out).bit(m.Asked).bit(m.Opened).str(m.Pieces).num(m.OpenedAt)
 	p.str(m.Guess.String()).num(int64(m.Card))
-	p.str(m.Keepsake).num(int64(m.KeptYear)).str(m.KeptName).num(m.KeptAt).bit(m.Claimed)
+	p.str(m.Keepsake).str(m.KeptName).num(m.KeptAt).bit(m.Claimed)
 	return p.done()
 }
 
@@ -447,7 +455,7 @@ func unpackMember(s string) *member {
 	m.Addr, m.Name, m.Wish, m.X, m.Y, m.SaltHash, m.Salt = address(u.str()), u.str(), u.str(), u.str(), u.str(), u.str(), u.str()
 	m.joinPos, m.mixPos, m.Out, m.Asked, m.Opened, m.Pieces, m.OpenedAt = int(u.num()), int(u.num()), u.str(), u.bit(), u.bit(), u.str(), u.num()
 	m.Guess, m.Card = address(u.str()), int(u.num())
-	m.Keepsake, m.KeptYear, m.KeptName, m.KeptAt, m.Claimed = u.str(), int(u.num()), u.str(), u.num(), u.bit()
+	m.Keepsake, m.KeptName, m.KeptAt, m.Claimed = u.str(), u.str(), u.num(), u.bit()
 	return m
 }
 

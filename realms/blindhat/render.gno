@@ -6,18 +6,27 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/blindhat/design/v1"
 )
 
 // Render serves:
 //
-//	""                  recent rounds
-//	round/<id>          a round
-//	api/round/<id>      a round as JSON, hat included, for the app and checkers
-//	keepsake/<tid>       a keepsake
-//	keepsake/<tid>.svg   its ornament
-//	keepsake/<tid>.json  its metadata, where TokenURI points
-//	profile/<address>   a wallet's profile and badges
+//	""                           recent rounds
+//	round/<id>                   a round
+//	api/round/<id>               a round as JSON, hat included, for the app and checkers
+//	api/designs                  occasions, designs and awards
+//	api/wallet/<address>         a wallet's profile, facts and awards
+//	keepsake/<tid>               a keepsake
+//	award/<tid>                  an award
+//	keepsake|award/<tid>.svg     its picture, for the designs this realm draws
+//	keepsake|award/<tid>.json    its metadata, where TokenURI and AwardURI point
+//	design/<id>                  a built-in design, with themes.json and preview/<theme>.svg
+//	profile/<address>            a wallet's profile and badges
 func Render(path string) string {
+	if kind, tid, _, ok := design.TokenPath(path); ok {
+		return design.Serve(path, self, mustArt(tokenDesign(kind, tid)), KeepsakeInput, AwardInput)
+	}
 	parts := strings.Split(path, "/")
 	switch {
 	case path == "":
@@ -26,16 +35,34 @@ func Render(path string) string {
 		return renderRound(mustRound(parseID(parts[1])))
 	case len(parts) == 3 && parts[0] == "api" && parts[1] == "round":
 		return roundJSON(mustRound(parseID(parts[2])))
-	case len(parts) == 2 && parts[0] == "keepsake" && strings.HasSuffix(parts[1], ".svg"):
-		return mustRoundKeepsake(strings.TrimSuffix(parts[1], ".svg"), func(r *round, m *member) string { return r.svg(m) })
-	case len(parts) == 2 && parts[0] == "keepsake" && strings.HasSuffix(parts[1], ".json"):
-		return mustRoundKeepsake(strings.TrimSuffix(parts[1], ".json"), keepsakeJSON)
+	case path == "api/designs":
+		return designsJSON()
+	case len(parts) == 3 && parts[0] == "api" && parts[1] == "wallet":
+		return walletJSON(address(parts[2]))
 	case len(parts) == 2 && parts[0] == "keepsake":
-		return mustRoundKeepsake(parts[1], renderKeepsake)
+		r, m := mustKeepsake(parts[1])
+		return renderKeepsake(r, m)
+	case len(parts) == 2 && parts[0] == "award":
+		return renderAward(parts[1])
+	case len(parts) >= 2 && parts[0] == "design":
+		rest := strings.Join(parts[2:], "/")
+		if rest == "" || rest == "themes.json" || strings.HasPrefix(rest, "preview/") {
+			return design.Serve(rest, self, mustArt(parts[1]), nil, nil)
+		}
 	case len(parts) == 2 && parts[0] == "profile":
 		return renderProfile(address(parts[1]))
 	}
 	return "# Not found\n"
+}
+
+// tokenDesign is the design a keepsake or award is drawn in.
+func tokenDesign(kind, tid string) string {
+	if kind == "award" {
+		_, h := mustAward(tid)
+		return mustAwardKind(h.Key).Design
+	}
+	r, _ := mustKeepsake(tid)
+	return r.Design
 }
 
 func renderHome() string {
@@ -95,48 +122,34 @@ func renderRound(r *round) string {
 }
 
 func renderKeepsake(r *round, m *member) string {
+	path := designPath(r.Design)
 	var b strings.Builder
 	b.WriteString("# " + md(m.KeptName) + "'s keepsake\n\n")
-	b.WriteString("From [" + md(r.Title) + "](:round/" + idStr(r.ID) + "), edition " + strconv.Itoa(m.KeptYear) + ".\n\n")
+	b.WriteString("From [" + md(r.Title) + "](:round/" + idStr(r.ID) + "), in the " + md(r.Design) + " design.\n\n")
 	b.WriteString("Held by " + m.Addr.String() + ". Keepsakes cannot be traded.\n\n")
 	if charms := r.charms(m); len(charms) > 0 {
 		b.WriteString("Charms: " + strings.Join(charms, ", ") + "\n\n")
 	}
-	b.WriteString("[Ornament](:keepsake/" + m.Keepsake + ".svg)\n")
+	b.WriteString("[Picture](" + linkTo(path, "keepsake/"+m.Keepsake+".svg") + ")\n")
 	return b.String()
 }
 
-// keepsakeJSON is the token metadata in the usual NFT shape.
-func keepsakeJSON(r *round, m *member) string {
-	path := renderPathOf(m.KeptYear)
-	j := &jsonw{first: true}
-	j.open('{')
-	j.s("name", r.Title+" · "+m.KeptName)
-	j.s("description", "A Blind Hat keepsake for finishing a round. It cannot be traded.")
-	j.s("image", path+":keepsake/"+m.Keepsake+".svg")
-	j.s("external_url", path+":keepsake/"+m.Keepsake)
-	j.key("attributes")
-	j.open('[')
-	for _, a := range r.traits(m) {
-		j.open('{')
-		j.s("trait_type", a.Key)
-		j.s("value", a.Value)
-		j.close('}')
-	}
-	for _, c := range r.charms(m) {
-		j.open('{')
-		j.s("trait_type", "Charm")
-		j.s("value", c)
-		j.close('}')
-	}
-	j.close(']')
-	j.close('}')
-	return j.buf.String()
+func renderAward(tid string) string {
+	who, h := mustAward(tid)
+	a := mustAwardKind(h.Key)
+	var b strings.Builder
+	b.WriteString("# " + md(a.Label) + "\n\n")
+	b.WriteString("A Blind Hat award held by [" + who.String() + "](:profile/" + who.String() + "), issued " + when(h.At) + ". Awards cannot be traded.\n\n")
+	b.WriteString("[Picture](" + linkTo(designPath(a.Design), "award/"+tid+".svg") + ")\n")
+	return b.String()
 }
 
-func mustRoundKeepsake(tid string, f func(r *round, m *member) string) string {
-	r, m := mustKeepsake(tid)
-	return f(r, m)
+// linkTo is a gnoweb link to path in realm pkg: relative when it is this realm.
+func linkTo(pkg, path string) string {
+	if pkg == self {
+		return ":" + path
+	}
+	return "/" + strings.TrimPrefix(pkg, "gno.land/") + ":" + path
 }
 
 func renderProfile(who address) string {
@@ -159,8 +172,16 @@ func renderProfile(who address) string {
 	b.WriteString("- Flags upheld: " + strconv.Itoa(s.Watchdog) + "\n")
 	b.WriteString("- Rounds sparked: " + strconv.Itoa(s.Spark) + "\n")
 	b.WriteString("- Keepsakes: " + strconv.Itoa(s.Kept) + "\n")
+	b.WriteString("- Santas named: " + strconv.Itoa(s.Detective) + "\n")
 	if l := perkLevel(s); l != "" {
 		b.WriteString("\nHost level: **" + l + "**\n")
+	}
+	if held := heldBy(who); len(held) > 0 {
+		b.WriteString("\n## Awards\n\n")
+		for _, h := range held {
+			a, _ := awardKindOf(h.Key)
+			b.WriteString("- [" + md(a.Label) + "](:award/" + awardID(who, h.Key) + ")\n")
+		}
 	}
 	return b.String()
 }
@@ -195,6 +216,9 @@ func roundJSON(r *round) string {
 	j.u("id", r.ID)
 	j.s("host", r.Host.String())
 	j.s("occasion", r.Occasion)
+	j.s("design", r.Design)
+	j.s("theme", r.Theme)
+	j.s("designPath", designPath(r.Design))
 	j.s("title", r.Title)
 	j.s("rules", r.Rules)
 	j.i("registerBy", r.RegisterBy)
@@ -279,7 +303,6 @@ func roundJSON(r *round) string {
 		j.s("guess", m.Guess.String())
 		j.i("card", int64(m.Card))
 		j.s("keepsake", m.Keepsake)
-		j.i("keptYear", int64(m.KeptYear))
 		j.s("keptName", m.KeptName)
 		j.i("keptAt", m.KeptAt)
 		j.b("claimed", m.Claimed)
@@ -314,6 +337,49 @@ func roundJSON(r *round) string {
 	j.close(']')
 	j.b("prizeFixed", r.prizeFixed)
 	j.i("share", r.share)
+	j.close('}')
+	return j.buf.String()
+}
+
+// walletJSON is a wallet's profile, facts and awards, with the launch awards
+// its record lets it claim.
+func walletJSON(who address) string {
+	if !who.IsValid() {
+		panic("Not a wallet address.")
+	}
+	p := profileOf(who)
+	j := &jsonw{first: true}
+	j.open('{')
+	j.s("addr", who.String())
+	j.s("nickname", p.Nickname)
+	j.s("wishlist", p.Wishlist)
+	j.key("facts")
+	j.open('{')
+	for _, f := range Facts(who) {
+		j.i(f.Key, int64(f.Value))
+	}
+	j.close('}')
+	j.key("awards")
+	j.open('[')
+	for _, h := range heldBy(who) {
+		a, _ := awardKindOf(h.Key)
+		j.open('{')
+		j.s("key", h.Key)
+		j.s("label", a.Label)
+		j.s("token", awardID(who, h.Key))
+		j.s("designPath", designPath(a.Design))
+		j.s("name", h.Name)
+		j.i("at", h.At)
+		j.close('}')
+	}
+	j.close(']')
+	j.key("claimable")
+	j.open('[')
+	for _, k := range claimable(who) {
+		j.item()
+		j.str(k)
+	}
+	j.close(']')
 	j.close('}')
 	return j.buf.String()
 }

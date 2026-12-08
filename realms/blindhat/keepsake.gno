@@ -3,7 +3,6 @@ package blindhat
 import (
 	"chain"
 	"crypto/sha256"
-	"encoding/binary"
 	"errors"
 	"strconv"
 	"strings"
@@ -12,7 +11,6 @@ import (
 	"gno.land/p/nt/grc721/v0"
 
 	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/blindhat/bhcrypto/v1"
-	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/blindhat/editions/y2026"
 	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/blindhat/ornament/v1"
 )
 
@@ -29,15 +27,12 @@ var errNotTradeable = errors.New("keepsakes cannot be transferred")
 var (
 	self   string // this realm's path
 	minted int64  // keepsakes made
-
-	// editions maps a year to the realm that draws it. This realm draws 2026;
-	// a later year is drawn by a renderer realm that reads KeepsakeInput.
-	editions map[int]string // year -> render path ("" for this realm)
 )
 
 func init(cur realm) {
 	self = cur.PkgPath()
-	editions = map[int]string{y2026.Year: ""}
+	initDesigns()
+	initAwards()
 }
 
 // Guess names who the caller thinks their Santa is. Guesses run from exchange
@@ -81,6 +76,14 @@ func Reveal(cur realm, id uint64, proof []byte) {
 		panic("The reveal proof does not hold.")
 	}
 	m.Card = k
+	// A correct guess counts once, when the second of the two reveals:
+	// this member's own guess, and the guess of the member they gave to.
+	if r.detective(m) {
+		addStats(m.Addr, func(s *record) { s.Detective++ })
+	}
+	if to := r.cardOwner((k + 1) % n); to != nil && r.detective(to) {
+		addStats(to.Addr, func(s *record) { s.Detective++ })
+	}
 	r.mint(m)
 	chain.Emit("Reveal", "id", idStr(id), "who", m.Addr.String(), "card", strconv.Itoa(k))
 }
@@ -99,34 +102,18 @@ func Keep(cur realm, id uint64) {
 	r.mint(m)
 }
 
-// AddEdition names the realm that draws a later year. Only the publisher may
-// add one, once per year.
-func AddEdition(cur realm, year int, path string) {
-	if cur.Previous().Address() != publisher {
-		panic("Only the publisher can add an edition.")
-	}
-	if _, ok := editions[year]; ok || year <= y2026.Year {
-		panic("That year cannot be added.")
-	}
-	if !strings.HasPrefix(path, "gno.land/r/") || len(path) > 200 {
-		panic("The renderer must be a realm path.")
-	}
-	editions[year] = path
-	chain.Emit("AddEdition", "year", strconv.Itoa(year), "path", path)
-}
-
-// KeepsakeInput is what keepsake tid is drawn from, charms included, for the
-// realm that draws its edition.
-func KeepsakeInput(tid string) (ornament.Input, int) {
+// KeepsakeInput is what keepsake tid is drawn from, charms and facts
+// included, for the realm that draws its design.
+func KeepsakeInput(tid string) ornament.Input {
 	r, m := mustKeepsake(tid)
-	return r.input(m), m.KeptYear
+	return r.input(m)
 }
 
-// TokenURI is keepsake tid's metadata: a JSON page whose image is the
-// ornament, drawn with the live charms.
+// TokenURI is keepsake tid's metadata: a JSON page, served by the realm that
+// draws its design, whose image is the ornament with the live charms.
 func TokenURI(tid string) string {
-	_, m := mustKeepsake(tid)
-	return renderPathOf(m.KeptYear) + ":keepsake/" + tid + ".json"
+	r, _ := mustKeepsake(tid)
+	return designPath(r.Design) + ":keepsake/" + tid + ".json"
 }
 
 // Keepsakes is the keepsake token, read-only.
@@ -203,45 +190,41 @@ func (r *round) mint(m *member) {
 	}
 	minted++
 	m.Keepsake = idStr(r.ID) + "-" + strconv.Itoa(m.pos+1)
-	m.KeptYear = editionYear(r.ExchangeAt)
 	m.KeptName = displayName(m)
 	m.KeptAt = time.Now().Unix()
-	addStats(m.Addr, func(s *record) { s.Kept++ })
+	year := yearOf(r.ExchangeAt)
+	addStats(m.Addr, func(s *record) {
+		s.Kept++
+		if s.Since == 0 {
+			s.Since = year
+		}
+	})
 	chain.Emit("Keepsake", "id", idStr(r.ID), "who", m.Addr.String(), "token", m.Keepsake)
 }
 
 func (r *round) input(m *member) ornament.Input {
 	return ornament.Input{
-		Seed:      keepsakeSeed(r.RoundSeed, m.Addr, m.KeptYear),
+		Seed:      keepsakeSeed(r.RoundSeed, m.Addr, r.Design),
 		RoundSeed: []byte(r.RoundSeed),
 		Name:      m.KeptName,
 		Occasion:  r.Occasion,
+		Design:    r.Design,
+		Theme:     r.Theme,
+		Title:     r.Title,
 		Charms:    r.charms(m),
+		Facts: append(Facts(m.Addr),
+			ornament.Fact{Key: "group", Value: len(r.active())},
+			ornament.Fact{Key: "year", Value: yearOf(r.ExchangeAt)}),
 	}
 }
 
-func (r *round) svg(m *member) string {
-	if m.KeptYear != y2026.Year {
-		panic("This keepsake is drawn by " + renderPathOf(m.KeptYear) + ".")
-	}
-	return y2026.Render(r.input(m))
-}
-
-// traits are the ornament's attributes, for keepsakes this realm draws.
-func (r *round) traits(m *member) []ornament.Attribute {
-	if m.KeptYear != y2026.Year {
-		return nil
-	}
-	return y2026.Traits(r.input(m))
-}
-
-// keepsakeSeed is SHA-256(label ‖ 0 ‖ round seed ‖ address ‖ u32 year).
-func keepsakeSeed(roundSeed string, who address, year int) []byte {
+// keepsakeSeed is SHA-256(label ‖ 0 ‖ round seed ‖ address ‖ design id).
+func keepsakeSeed(roundSeed string, who address, designID string) []byte {
 	b := []byte(seedLabel)
 	b = append(b, 0)
 	b = append(b, roundSeed...)
 	b = append(b, who.String()...)
-	b = binary.BigEndian.AppendUint32(b, uint32(year))
+	b = append(b, designID...)
 	h := sha256.Sum256(b)
 	return h[:]
 }
@@ -290,25 +273,6 @@ func (r *round) cardOwner(k int) *member {
 		}
 	}
 	return nil
-}
-
-// editionYear is the latest edition not after exchange day's year.
-func editionYear(exchangeAt int64) int {
-	year := time.Unix(exchangeAt, 0).UTC().Year()
-	for ; year > y2026.Year; year-- {
-		if _, ok := editions[year]; ok {
-			return year
-		}
-	}
-	return y2026.Year
-}
-
-// renderPathOf is the realm that draws year's edition.
-func renderPathOf(year int) string {
-	if p := editions[year]; p != "" {
-		return p
-	}
-	return self
 }
 
 // findKeepsake reads a token id, "<round>-<place>".

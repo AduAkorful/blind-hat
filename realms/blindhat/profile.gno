@@ -3,6 +3,8 @@ package blindhat
 import (
 	"chain"
 	"strings"
+
+	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/blindhat/ornament/v1"
 )
 
 const (
@@ -64,11 +66,13 @@ type profile struct {
 
 // record counts what a wallet has done across rounds.
 type record struct {
-	Hosted   int // rounds created
-	Finished int // rounds hosted that reached exchange day
-	Watchdog int // flags upheld
-	Spark    int // rounds created by people they referred
-	Kept     int // keepsakes held
+	Hosted    int // rounds created
+	Finished  int // rounds hosted that reached exchange day
+	Watchdog  int // flags upheld
+	Spark     int // rounds created by people they referred
+	Kept      int // keepsakes held
+	Detective int // times they named their Santa
+	Since     int // exchange day's year of their first keepsake; 0 before it
 }
 
 // SetProfile sets the caller's nickname, used on keepsakes minted from now on,
@@ -96,7 +100,9 @@ func readStats(who address) record {
 		return record{}
 	}
 	u := &unpacker{s: s}
-	return record{Hosted: int(u.num()), Finished: int(u.num()), Watchdog: int(u.num()), Spark: int(u.num()), Kept: int(u.num())}
+	s2 := record{Hosted: int(u.num()), Finished: int(u.num()), Watchdog: int(u.num()), Spark: int(u.num()), Kept: int(u.num())}
+	s2.Detective, s2.Since = int(u.num()), int(u.num())
+	return s2
 }
 
 func addStats(who address, f func(s *record)) {
@@ -104,7 +110,24 @@ func addStats(who address, f func(s *record)) {
 	f(&s)
 	p := &packer{}
 	p.num(int64(s.Hosted)).num(int64(s.Finished)).num(int64(s.Watchdog)).num(int64(s.Spark)).num(int64(s.Kept))
+	p.num(int64(s.Detective)).num(int64(s.Since))
 	stats.set(who, p.done())
+}
+
+// Facts is what a wallet's record gives designs and award campaigns: kept,
+// hosted, finished, watchdog, spark, detective and since. A keepsake adds
+// group and year from its round.
+func Facts(who address) []ornament.Fact {
+	s := readStats(who)
+	return []ornament.Fact{
+		{Key: "kept", Value: s.Kept},
+		{Key: "hosted", Value: s.Hosted},
+		{Key: "finished", Value: s.Finished},
+		{Key: "watchdog", Value: s.Watchdog},
+		{Key: "spark", Value: s.Spark},
+		{Key: "detective", Value: s.Detective},
+		{Key: "since", Value: s.Since},
+	}
 }
 
 // perkLevel is the highest level reached, or "" before the first.
