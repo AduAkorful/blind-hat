@@ -3,6 +3,7 @@ import type { LinkKey } from "@blind-hat/crypto";
 import { useEffect, useState } from "react";
 import { useRead, useServices, useWallet } from "../../app/context.tsx";
 import { dropHash, navigate } from "../../app/route.tsx";
+import { linkFromHash, practicePath } from "../../app/routes.ts";
 import { activeOf } from "../../app/stage.ts";
 import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
@@ -43,7 +44,7 @@ export function Invitation({ round, onJoin, byLink }: RoundProps & { onJoin: () 
       foot={
         <>
           <Button onClick={onJoin}>{byLink ? "Ask to join" : hosting ? "Put my card in" : "Join the draw"}</Button>
-          <Button kind="secondary" onClick={() => navigate("/practice")}>
+          <Button kind="secondary" onClick={() => navigate(practicePath(round.occasion, round.id, byLink ? linkFromHash(location.hash) : null))}>
             Try a practice round first
           </Button>
           {byLink ? <Small>{Host} approves each person who joins by link.</Small> : null}

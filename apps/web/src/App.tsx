@@ -13,6 +13,8 @@ import { NewHat } from "./screens/host/NewHat.tsx";
 // Both are left out of production builds: `import.meta.env.DEV` is false there,
 // so the bundler drops the branch and never emits the chunks.
 const Parts: ComponentType | null = import.meta.env.DEV ? lazy(() => import("./screens/Parts.tsx")) : null;
+// The practice round loads the ornament designs and the checker only when someone plays it.
+const PracticeScreen = lazy(() => import("./screens/practice/Practice.tsx").then((m) => ({ default: m.PracticeScreen })));
 const TestKeys: ComponentType | null =
   import.meta.env.DEV && import.meta.env.VITE_TEST_KEYS === "1" ? lazy(() => import("./app/TestKeys.tsx")) : null;
 
@@ -42,6 +44,8 @@ function screenFor(r: Route) {
       return <KeepsakeScreen id={r.id} />;
     case "new":
       return <NewHat key={r.from ?? 0} from={r.from} />;
+    case "practice":
+      return <PracticeScreen key={`${r.occasion}/${r.from}`} occasion={r.occasion} from={r.from} link={r.link} />;
     case "parts":
       return Parts ? <Parts /> : <Missing path="/parts" />;
     case "missing":

@@ -1,0 +1,102 @@
+/* The practice round's own pieces. Everything else is the real screens' parts. */
+
+/* Says "practice" in the top bar of every practice screen. */
+.tag {
+  padding: 6px 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* The six cards on the first screen: yours, with your initial as you type it, and the guests'. */
+.deck {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: center;
+  gap: 12px 10px;
+  margin: 18px auto 0;
+}
+
+.deckCard {
+  width: 52px;
+  height: 68px;
+  border-radius: 999px 999px 3px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line);
+  color: var(--mute);
+  font: italic 400 22px / 1 var(--serif);
+}
+
+.deckCard.you {
+  border: 1px solid var(--gold);
+  background: var(--cream);
+  color: var(--ox-1);
+}
+
+.arch {
+  width: min(100%, 360px);
+  padding: 54px 22px 30px;
+  text-align: center;
+}
+
+.archEyebrow {
+  margin: 0;
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* The end's card: who you gave to, and who gave to you. */
+.result {
+  width: 100%;
+  padding: 40px 22px 24px;
+  text-align: center;
+}
+
+.resultName {
+  margin: 6px 0 0;
+  font: italic 400 clamp(40px, 10vw, 54px) / 1 var(--serif);
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+
+.resultSmall {
+  margin: 4px 0 0;
+  font: italic 400 30px / 1.1 var(--serif);
+  color: var(--cream);
+  overflow-wrap: anywhere;
+}
+
+.resultEyebrow {
+  margin: 16px 0 0;
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.resultEyebrow:first-child {
+  margin-top: 0;
+}
+
+.keepsake {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-m);
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--mute);
+}
