@@ -69,3 +69,51 @@ func TestServe(t *testing.T) {
 		t.Errorf("home = %s", got)
 	}
 }
+
+func TestQuote(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"", `""`},
+		{"plain ünï 🎁", `"plain ünï 🎁"`},
+		{`say "hi" \ bye`, `"say \"hi\" \\ bye"`},
+		{"a\nb\t\x01\x7f", `"a\u000ab\u0009\u0001` + "\x7f" + `"`},
+		{"\"\"\"\"\"\"\"\"\"\"", `"\"\"\"\"\"\"\"\"\"\""`},
+	}
+	for _, c := range cases {
+		if got := Quote(c.in); got != c.want {
+			t.Errorf("Quote(%q) = %s, want %s", c.in, got, c.want)
+		}
+	}
+}
+
+func TestJSON(t *testing.T) {
+	j := NewJSON()
+	j.Open('{')
+	j.S("name", `A "B"`)
+	j.Plain("hex", "00ff")
+	j.I("n", -3)
+	j.U("u", 7)
+	j.B("ok", true)
+	j.Key("list")
+	j.Open('[')
+	j.Item("x")
+	j.Open('{')
+	j.Close('}')
+	j.Close(']')
+	j.Key("empty")
+	j.Open('[')
+	j.Close(']')
+	j.Close('}')
+	want := `{"name":"A \"B\"","hex":"00ff","n":-3,"u":7,"ok":true,"list":["x",{}],"empty":[]}`
+	if got := j.String(); got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	big := NewJSON()
+	big.Open('[')
+	for i := 0; i < 3000; i++ {
+		big.Item("abcdefghij")
+	}
+	big.Close(']')
+	if len(big.String()) != 2+3000*13-1 {
+		t.Errorf("long document has %d bytes", len(big.String()))
+	}
+}
