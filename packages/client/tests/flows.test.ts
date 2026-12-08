@@ -60,8 +60,18 @@ describe("flows on a fake chain", () => {
 
     const apps = names.map((_, i) => (i === 3 ? dora : appFor(chain, addrs[i]!)));
     const codes: (string | null)[] = [];
-    for (const [i, a] of apps.entries()) codes.push((await flows.register(a, id, names[i]!, `wish ${i}`)).recoveryCode);
+    const counts: number[] = [];
+    for (const [i, a] of apps.entries()) {
+      // The proof pips fill from these: one report per round of the mix proof.
+      const done: number[] = [];
+      const reg = await flows.register(a, id, names[i]!, `wish ${i}`, (p) => p.done !== undefined && p.total === 80 && done.push(p.done));
+      codes.push(reg.recoveryCode);
+      counts.push(done.length);
+      expect(done.at(-1)).toBe(80);
+    }
     expect(codes.every((c) => c?.startsWith("BH1-"))).toBe(true);
+    // The first report is 0, before any round is proved.
+    expect(counts.every((n) => n === 81)).toBe(true);
 
     // Start waits for the checking window.
     expect(startProblem(chain.round(id), chain.time)).toMatch(/30 minutes/);
