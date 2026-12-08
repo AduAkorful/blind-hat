@@ -12,12 +12,13 @@ In development. Nothing is deployed yet.
 
 | Path | What it is |
 | --- | --- |
-| `realms/blindhat` | The realm: rounds, invitations, the hat, flags, redraws, pots, keepsakes, profiles |
+| `realms/blindhat` | The realm: rounds, invitations, the hat, flags, redraws, pots, keepsakes, awards, profiles, and the lists of occasions and designs |
 | `realms/lib/bhcrypto` | Checks key, reveal and flagged proofs on BN254 inside the realm |
-| `realms/lib/ornament` | Draws a keepsake ornament as SVG from its seed |
-| `realms/editions/y2026` | The 2026 ornament parts. Each year is a new package |
+| `realms/lib/ornament` | What every design shares: the `Input` a token is drawn from, seeded bytes, trig tables, escaping |
+| `realms/lib/design` | What a design realm needs besides its art: its pages, NFT metadata and theme list |
+| `realms/designs/*` | The art. `secretsanta2026` (op-art keepsakes) and `awards2026` are drawn by the main realm; `birthday2026` is a design realm of its own, the pattern for designs added after launch |
 | `packages/crypto` | The draw's cryptography in TypeScript: cards, mixes, proofs |
-| `packages/ornament` | The same ornament generator in TypeScript |
+| `packages/ornament` | The same toolkit and designs in TypeScript |
 | `packages/chain` | Transactions, RPC, the round's JSON view, and the checker that `apps/check` and `apps/backend` share |
 | `apps/web` | The app |
 | `apps/backend` | Checks every change to the hat as it lands and flags cheats, indexes rounds, works out notifications, relays link requests. It holds no secrets of the draw |

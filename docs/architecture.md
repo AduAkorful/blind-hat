@@ -12,7 +12,12 @@
  realm (realms/blindhat) ◄─────────────┘ reads the chain, holds no draw secrets
  ├─ rounds, members, the current hat (older ones by hash), dates, pots
  ├─ checks key, reveal and flagged proofs (realms/lib/bhcrypto, BN254)
- └─ keepsakes: GRC721, drawn as SVG on read (realms/lib/ornament)
+ ├─ keepsakes and awards: GRC721, drawn as SVG on read
+ └─ lists of occasions and designs the publisher extends
+            │
+            ▼
+ design realms (realms/designs/*): each draws its tokens from the
+ realm's KeepsakeInput / AwardInput, through realms/lib/design
 
  anyone: apps/check re-checks a round from the public record
 ```
@@ -26,7 +31,7 @@
 
 ## Shared code
 
-`packages/crypto` and `realms/lib/bhcrypto` must hash and encode the same way. `packages/ornament` and `realms/lib/ornament` with `realms/editions/*` must draw the same SVG. The TypeScript side writes test vectors that the Gno tests check.
+`packages/crypto` and `realms/lib/bhcrypto` must hash and encode the same way. `packages/ornament` and `realms/lib/ornament` with `realms/designs/*` must draw the same SVG. The TypeScript side writes test vectors that the Gno tests check.
 
 ### The draw's cryptography
 
@@ -51,22 +56,49 @@ npm run bench -w @blind-hat/crypto -- 8 30   # time a whole round
 
 CI regenerates the vectors and fails if they differ from the committed file.
 
-### The keepsake ornament
+### Keepsakes, awards and designs
 
-The realm stores a keepsake's inputs, not its picture, and draws the SVG when it is read. That keeps each token small and lets badge charms appear without a new transaction.
+The realm stores a token's inputs, not its picture, and the SVG is drawn when it is read. That keeps each token small and lets charms and facts change without a transaction.
 
-- **The toolkit** (`packages/ornament/src/toolkit.ts`, `realms/lib/ornament`) holds what every year shares:
-  - the `Input` (seed, round seed, name, occasion, charms, bare);
-  - seeded bytes from SHA-256;
-  - integer trig tables, XML escaping and initials.
-- **An edition** (`packages/ornament/src/editions/y2026.ts`, `realms/editions/y2026`) holds one year's palettes and parts, and offers `Render` and `Traits`. A published edition never changes; a new year is a new package.
+- **The toolkit** (`packages/ornament/src/toolkit.ts`, `realms/lib/ornament`) holds what every design shares:
+  - the `Input`: seed, round seed, name, occasion, design, theme, award key, title, charms, facts and bare;
+  - **facts**, numbers from the holder's public record (rounds kept, hosted and finished, watchdog flags, sparks, Santas named, the group's size, the year, the first year): a design may show them, so the same token grows with its holder;
+  - seeded bytes from SHA-256, integer trig tables, XML escaping and initials.
+- **A design** holds palettes, themes and parts, and offers `Render`, `Traits` and its theme list:
+  - `secretsanta2026`, op-art ornaments (`packages/ornament/src/designs/secretsanta2026.ts`, `realms/designs/secretsanta2026`);
+  - `awards2026`, the award medals;
+  - `birthday2026`, a birthday design in a realm of its own.
 
-Both sides use integers only and build one SVG string, so the app's preview is byte for byte what the realm draws.
+  A published design never changes. A new one is a new package.
+- **The design helper** (`realms/lib/design`) serves a design's pages: `keepsake/<id>.svg` and `.json`, `award/<id>.svg` and `.json`, `themes.json` and `preview/<theme>.svg`. The main realm serves its built-in designs with it, and a design realm's `Render` is one call to it.
+
+Both sides use integers only and build one SVG string, so the app's preview is byte for byte what the chain draws.
 
 ```bash
-npm run vectors -w @blind-hat/ornament   # regenerate the toolkit and y2026 vectors
-npm run sheet -w @blind-hat/ornament -- sheet.html   # a sample sheet of ornaments to look at
+npm run vectors -w @blind-hat/ornament   # regenerate the toolkit and design vectors
+npm run sheet -w @blind-hat/ornament -- sheet.html   # a sample sheet of every design to look at
 ```
+
+#### Occasions and designs after launch
+
+A realm cannot change once it is published, so the lists are in the realm and only the publisher extends them:
+
+- `AddOccasion(key, label)` adds an occasion, such as `birthday`;
+- `AddDesign(id, path, kind, occasions, from, until)` registers a design drawn by the realm at `path`, for keepsakes of some occasions or for awards; `from` and `until` limit it to rounds whose exchange day falls in that window;
+- `SetDefaultDesign(occasion, id)` sets what a round gets when its host picks nothing, and `RetireDesign(id)` stops new rounds from choosing one; its tokens still draw.
+
+A host picks the design and a theme in `Create`, and can change them with `SetLook` until Start. A theme is a curated palette the design offers; an unknown key falls back to the colours the round seed picks.
+
+To add a design: write it in `packages/ornament` and as a design realm like `realms/designs/birthday2026`, with shared vectors; publish the realm; then call `AddDesign`. Its tokens read `blindhat.KeepsakeInput(id)` or `blindhat.AwardInput(id)`, and the main realm points `TokenURI` at the design realm.
+
+#### Awards
+
+Awards are NFTs the protocol issues to reward players, apart from keepsakes. They cannot be transferred, and a wallet holds each once. Their token id is `<address>-<key>`.
+
+- **Launch awards** are claimed with `ClaimAward(key, round)`, under rules the realm checks from the public record: `first-round` (kept a keepsake), `watchdog` (an upheld flag), `spark` (three rounds started from your referral), and two that need a round of at least six members, `detective` (you named your Santa) and `host` (your round reached exchange day). Six is the floor so farming one costs six wallets of the farmer's own money.
+- **Later awards** are granted by a campaign realm: the publisher calls `AddAward(key, label, design, granter)`, and only the realm at `granter` may call `Grant(key, who)`. The campaign checks its own rule, for example from `blindhat.Facts(who)`.
+
+`Awards()` is a read-only GRC721 teller, like `Keepsakes()`. `api/wallet/<address>` lists a wallet's facts, awards and the awards it can claim now, and `api/designs` lists the occasions, designs and awards.
 
 ### The realm
 
@@ -83,8 +115,8 @@ npm run sheet -w @blind-hat/ornament -- sheet.html   # a sample sheet of ornamen
 - **What it leaves to checkers:** whole mix proofs. Anyone who finds a failing part calls `Flag`. A flag that holds removes and bars the cheater and winds the hat back; a false one fails and costs only its sender's gas.
 - **Winding back:** a removal before Start, an upheld flag and a redraw all name the hat version to return to. `Restore` takes those bytes from the old transaction and checks them against the stored hash. Everyone who registered later rejoins, and after a redraw everyone else mixes once more.
 - **Money:** `Create` takes the host's GNOT into a gas pot and an optional Detective pot. Invitations and approvals send each member a starter amount, a relayed link request pays its relayer a fixed fee (60,000 ugnot, set from the measured cost of relaying one), Detectives share their pot from a week after reveal night, and the host takes back the rest.
-- **Keepsakes** mint on a member's first Guess, Reveal or Keep from exchange day. They cannot be transferred. A keepsake lives in its member's record: its id is `<round>-<place>`, and it keeps only the edition year, the name and the time it was minted. `Keepsakes()` is a read-only GRC721 teller worked out from those records, so a mint adds no ledger entries, and every write to it fails. `TokenURI` points at a JSON page in the usual NFT shape, whose image is the SVG drawn on read with the live badge charms.
-- **Pages:** `Render` serves the home page, each round, each profile, each keepsake's page, SVG and metadata, and a JSON view of a round (`api/round/<id>`) for the app and the backend.
+- **Keepsakes** mint on a member's first Guess, Reveal or Keep from exchange day. They cannot be transferred. A keepsake lives in its member's record: its id is `<round>-<place>`, and it keeps only the name and the time it was minted; the round holds its design and theme. `Keepsakes()` is a read-only GRC721 teller worked out from those records, so a mint adds no ledger entries, and every write to it fails. `TokenURI` points at a JSON page in the usual NFT shape, served by the realm that draws the round's design, whose image is the SVG drawn on read with the live charms and facts.
+- **Pages:** `Render` serves the home page, each round, each profile, each keepsake's and award's page, the built-in designs' SVG and metadata, and JSON for the app and the backend: `api/round/<id>`, `api/wallet/<address>` and `api/designs`.
 
 ```bash
 npm run fixtures -w @blind-hat/chain   # regenerate realms/blindhat/fixtures_test.gno
