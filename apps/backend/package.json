@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@blind-hat/chain": "*",
+    "@blind-hat/client": "*",
     "@blind-hat/crypto": "*",
     "@blind-hat/ornament": "*"
   }

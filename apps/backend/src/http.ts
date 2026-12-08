@@ -4,7 +4,7 @@ import { isAddress, matchChange } from "@blind-hat/chain";
 import { toBase64 } from "@blind-hat/crypto";
 import { changeKey, openKey } from "./checker.ts";
 import type { Store } from "./db.ts";
-import { notices } from "./notify.ts";
+import { notices } from "@blind-hat/client/notify";
 import { type RelayRequest, type RelayResult, parseRelay } from "./relay.ts";
 
 export interface Api {

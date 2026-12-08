@@ -1,0 +1,21 @@
+{
+  "name": "@blind-hat/client",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Everything the app does, without screens: signers, reads, secrets, the crypto jobs and one function per flow. Runs in the browser and in Node",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./notify": "./src/notify.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests --testTimeout=600000"
+  },
+  "dependencies": {
+    "@blind-hat/chain": "*",
+    "@blind-hat/crypto": "*",
+    "@blind-hat/ornament": "*",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0"
+  }
+}

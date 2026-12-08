@@ -76,7 +76,9 @@ export function roundNotices(addr: string, r: RoundView, now: number): Notice[] 
     const guessing = r.revealAt !== 0 && now < r.revealAt;
     if (r.roundSeed !== "" && now >= r.exchangeAt) add("exchange-day", r.exchangeAt, guessing && me.guess === "", "", `rounds/${r.id}/guess`);
     if (r.revealAt !== 0 && now >= r.revealAt) add("reveal-night", r.revealAt, me.card < 0, "", `rounds/${r.id}/reveal`);
-    if (r.prizeFixed && r.winners.includes(addr) && !me.claimed) add("prize", r.revealAt, true, "", `rounds/${r.id}/prize`);
+    // The first claim fixes the winners, so until then a Detective is found from the reveals.
+    const won = r.prizeFixed ? r.winners.includes(addr) && r.share > 0 : r.detectivePot > 0 && isDetective(r, addr);
+    if (won && !me.claimed) add("prize", r.revealAt, true, "", `rounds/${r.id}/prize`);
   }
   return sort(out);
 }
@@ -104,13 +106,21 @@ export function awardNotices(addr: string, rounds: RoundView[], held: ReadonlySe
     if (me?.keepsake) add("first-round", r, me.keptAt, false);
     if (active.length < MIN_AWARD_GROUP) continue;
     if (r.host === addr && active.some((m) => m.keepsake !== "")) add("host", r, r.exchangeAt, true);
-    // Your Santa holds the card before yours; both must have revealed.
-    if (me && me.card >= 0 && me.guess !== "") {
-      const santa = active.find((m) => m.card === (me.card - 1 + active.length) % active.length);
-      if (santa?.addr === me.guess) add("detective", r, r.revealAt, true);
-    }
+    if (isDetective(r, addr)) add("detective", r, r.revealAt, true);
   }
   return out;
+}
+
+/**
+ * Whether addr named their Santa, as the realm decides it: their Santa holds
+ * the card before theirs, and both have revealed.
+ */
+export function isDetective(r: RoundView, addr: string): boolean {
+  const active = r.members.filter((m) => m.out === "");
+  const me = active.find((m) => m.addr === addr);
+  if (!me || me.card < 0 || me.guess === "") return false;
+  const santa = active.find((m) => m.card === (me.card - 1 + active.length) % active.length);
+  return santa?.addr === me.guess;
 }
 
 const sort = (ns: Notice[]): Notice[] => ns.sort((a, b) => b.time - a.time || a.id.localeCompare(b.id));

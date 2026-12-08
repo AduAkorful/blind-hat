@@ -11,6 +11,9 @@
       "path": "packages/chain"
     },
     {
+      "path": "packages/client"
+    },
+    {
       "path": "apps/web"
     },
     {
