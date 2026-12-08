@@ -1,7 +1,7 @@
 // Everything the app does, without screens: configuration, signers, reads,
 // secrets, the crypto jobs and one function per flow. Runs in the browser and
 // in Node, so the same code plays a round in tests and on gnodev.
-export { type Config, type ConfigInput, type Timing, REALM_TIMING, configFromEnv, makeConfig } from "./config.ts";
+export { type Config, type ConfigInput, type Timing, REALM_TIMING, configFromEnv, makeConfig, timingFrom } from "./config.ts";
 export { type ProblemKind, Problem, chainSentence, realmSentence } from "./errors.ts";
 export { type Call, type CallEvent, type CallResult, type Signer, type SignerKind, asProblem, eventsOf, keySigner } from "./signer.ts";
 export { type Account, type AdenaClient, type AdenaResponse, type Judged, accountOn, adenaFrom, adenaSessionKey, adenaSigner, connect, contract, judge, landed, switchTo } from "./adena.ts";
@@ -64,6 +64,7 @@ export {
   type PotPlan,
   type PotPreview,
   type ShareKind,
+  RELAY_FEE,
   SUGGESTED_STARTER,
   gnot,
   noRedrawChance,

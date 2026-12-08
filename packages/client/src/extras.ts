@@ -110,6 +110,13 @@ export interface PotPreview {
 /** The suggested starter amount: 0.5 GNOT, calculated from the measured realm for groups up to 100 (a member's own calls cost about 0.2 GNOT at 30 and 0.35 at 100). */
 export const SUGGESTED_STARTER = 500_000n;
 
+/**
+ * What the gas pot pays per relayed link request: the realm's relayFee, 60,000
+ * ugnot (realms/blindhat/blindhat.gno). A round's JSON carries the live value;
+ * this is for the preview before the round exists.
+ */
+export const RELAY_FEE = 60_000n;
+
 export function potPreview(p: PotPlan): PotPreview {
   const gasPot = BigInt(p.members) * p.starter + BigInt(p.links) * p.relayFee;
   const counts = [...new Set([1, 3, p.members].filter((w) => w >= 1 && w <= p.members))];

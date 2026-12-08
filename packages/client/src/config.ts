@@ -60,9 +60,23 @@ export function makeConfig(input: ConfigInput = {}): Config {
   return { network, rpc: rpc.replace(/\/$/, ""), chainId, realm, backend, timing: { ...REALM_TIMING, ...input.timing } };
 }
 
-/** The configuration from Vite's environment (VITE_NETWORK, VITE_RPC_URL, VITE_CHAIN_ID, VITE_REALM, VITE_PUBLISHER, VITE_BACKEND_URL). */
+/**
+ * Waiting times as "checkWindow=0,drawLead=0", in seconds, for a test copy of
+ * the realm that cuts them. Unknown names and bad numbers are left out.
+ */
+export function timingFrom(text: string | undefined): Partial<Timing> {
+  const out: Partial<Timing> = {};
+  for (const part of (text ?? "").split(",")) {
+    const [k, v] = part.split("=").map((x) => x.trim());
+    if (k && k in REALM_TIMING && v && /^\d+$/.test(v)) out[k as keyof Timing] = Number(v);
+  }
+  return out;
+}
+
+/** The configuration from Vite's environment (VITE_NETWORK, VITE_RPC_URL, VITE_CHAIN_ID, VITE_REALM, VITE_PUBLISHER, VITE_BACKEND_URL, VITE_TIMING). */
 export function configFromEnv(env: Record<string, string | undefined>): Config {
   return makeConfig({
+    timing: timingFrom(env.VITE_TIMING),
     network: env.VITE_NETWORK,
     rpc: env.VITE_RPC_URL,
     chainId: env.VITE_CHAIN_ID,
