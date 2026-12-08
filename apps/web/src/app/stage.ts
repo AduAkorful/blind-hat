@@ -38,8 +38,8 @@ export type Stage =
   | { kind: "open" }
   /** Opened; waiting for the others. */
   | { kind: "opened" }
-  /** Everyone opened: their person is ready. */
-  | { kind: "drawn" }
+  /** Everyone opened: their person, then exchange day and reveal night. */
+  | { kind: "drawn"; phase: DrawnPhase }
   /** The host, with no card of their own in the round. */
   | { kind: "host" };
 
@@ -80,7 +80,7 @@ export function stageOf({ round: r, me, link, now }: StageInput): Stage {
       return { kind: "waiting" };
     }
     if (r.roundSeed === "") return m.opened ? { kind: "opened" } : { kind: "open" };
-    return { kind: "drawn" };
+    return { kind: "drawn", phase: drawnPhase(r, m, now) };
   }
 
   const req = r.requests.find((q) => q.addr === me);
@@ -138,6 +138,48 @@ export function hatEvent(r: RoundView): HatEvent | null {
   const gone = r.members.filter((m) => m.out === "left" || m.out === "removed");
   if (r.members.some((m) => m.out === "" && m.joinPos < 0) && gone.length > 0) return { kind: "left", who: gone.length === 1 ? nameOf(r, gone[0]!.addr) : null };
   return null;
+}
+
+/**
+ * After the draw, by the round's dates:
+ * - person: before exchange day, the sealed card and the name behind it;
+ * - guess: from exchange day until reveal night, guess your giver or just keep the ornament;
+ * - keep: from exchange day in a round with no reveal night;
+ * - reveal: reveal night, this card not shown yet;
+ * - night: reveal night, this card shown.
+ */
+export type DrawnPhase = "person" | "guess" | "keep" | "reveal" | "night";
+
+export function drawnPhase(r: RoundView, m: MemberView, now: number): DrawnPhase {
+  if (now < r.exchangeAt) return "person";
+  if (r.revealAt === 0) return "keep";
+  if (now < r.revealAt) return "guess";
+  return m.card < 0 ? "reveal" : "night";
+}
+
+/**
+ * The circle in card order: the owner of card k gives to the owner of card k + 1,
+ * and the last gives to the first. A card nobody has revealed yet is null.
+ */
+export function circleOf(r: RoundView): (MemberView | null)[] {
+  const act = activeOf(r);
+  const out: (MemberView | null)[] = act.map(() => null);
+  for (const m of act) if (m.card >= 0 && m.card < out.length) out[m.card] = m;
+  return out;
+}
+
+/** Who gave to addr and whom addr gave to, as the reveals show them; null while that card is not revealed. */
+export function pairOf(r: RoundView, addr: string): { santa: MemberView | null; to: MemberView | null } {
+  const m = memberOf(r, addr);
+  const c = circleOf(r);
+  if (!m || m.card < 0 || c.length === 0) return { santa: null, to: null };
+  return { santa: c[(m.card - 1 + c.length) % c.length] ?? null, to: c[(m.card + 1) % c.length] ?? null };
+}
+
+/** Reveals and guesses so far, among the members still in. */
+export function revealsOf(r: RoundView): { revealed: number; guessed: number; total: number } {
+  const act = activeOf(r);
+  return { revealed: act.filter((m) => m.card >= 0).length, guessed: act.filter((m) => m.guess !== "").length, total: act.length };
 }
 
 /** Opens so far, and the names still to open. */

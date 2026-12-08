@@ -9,6 +9,8 @@ export type Route =
   /** A round. `link` is the invitation key from `#k=…`; it never leaves the browser. */
   | { name: "round"; id: number; link: string | null }
   | { name: "check"; id: number }
+  /** The connected wallet's ornament from a round. */
+  | { name: "ornament"; id: number }
   /** The host room of a round. */
   | { name: "host"; id: number }
   | { name: "me" }
@@ -64,6 +66,7 @@ export function parseRoute(pathname: string, hash = ""): Route {
     if (parts.length === 2) return { name: "round", id, link: linkFromHash(hash) };
     if (parts.length === 3 && parts[2] === "check") return { name: "check", id };
     if (parts.length === 3 && parts[2] === "host") return { name: "host", id };
+    if (parts.length === 3 && parts[2] === "ornament") return { name: "ornament", id };
   }
   return { name: "missing", path };
 }
@@ -79,6 +82,8 @@ export function pathOf(r: Route): string {
       return `/r/${r.id}/check`;
     case "host":
       return `/r/${r.id}/host`;
+    case "ornament":
+      return `/r/${r.id}/ornament`;
     case "new":
       return r.from ? `/new#again=${r.from}` : "/new";
     case "missing":
