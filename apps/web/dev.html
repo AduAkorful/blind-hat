@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blind Hat — developer page</title>
+    <style>
+      body { font: 14px/1.4 system-ui, sans-serif; margin: 1rem; display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 1rem; }
+      fieldset { margin: 0 0 0.75rem; }
+      label { display: block; margin: 0.25rem 0; }
+      input, textarea { width: 100%; box-sizing: border-box; font: inherit; }
+      button { margin: 0.15rem 0.15rem 0 0; }
+      pre { white-space: pre-wrap; word-break: break-all; background: #f4f4f4; padding: 0.5rem; max-height: 45vh; overflow: auto; margin: 0 0 0.75rem; }
+      #picture svg { width: 160px; height: auto; }
+    </style>
+  </head>
+  <body>
+    <div>
+      <p><strong>Developer page.</strong> Not the product: a button per flow, the round as JSON and a log. Excluded from the production build.</p>
+      <fieldset>
+        <legend>Wallet</legend>
+        <div id="config"></div>
+        <button data-act="adena">Connect Adena</button>
+        <button data-act="devkey">Use this browser's test key (local only)</button>
+        <button data-act="session">Set up session key</button>
+        <button data-act="revoke">Revoke session key</button>
+        <div id="who"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Round</legend>
+        <label>Round id <input id="round" inputmode="numeric" /></label>
+        <label>Title <input id="title" value="Dev round" /></label>
+        <label>Minutes until register by / draw by / exchange day / reveal night (0 = none) <input id="dates" value="60 1500 1600 1700" /></label>
+        <label>Starter and gas pot, GNOT <input id="pots" value="0.5 3" /></label>
+        <button data-act="create">Create</button>
+        <button data-act="dates">Set dates</button>
+        <button data-act="cancel">Cancel</button>
+      </fieldset>
+      <fieldset>
+        <legend>Inviting</legend>
+        <label>Wallets, one per line <textarea id="wallets" rows="3"></textarea></label>
+        <label>Links to make <input id="nlinks" value="1" /></label>
+        <button data-act="invite">Invite</button>
+        <label>Link (to request with) <input id="link" /></label>
+        <label>Name <input id="name" value="Me" /></label>
+        <label>Wish <input id="wish" value="Socks" /></label>
+        <button data-act="request">Request with link</button>
+        <label>Wallet (approve, decline, remove, wind back, guess) <input id="addr" /></label>
+        <button data-act="approve">Approve</button>
+        <button data-act="decline">Decline</button>
+        <button data-act="remove">Remove</button>
+        <button data-act="windback">Wind back</button>
+      </fieldset>
+      <fieldset>
+        <legend>The hat</legend>
+        <button data-act="register">Register</button>
+        <button data-act="mix">Mix</button>
+        <button data-act="leave">Leave</button>
+        <button data-act="restore">Restore</button>
+        <button data-act="start">Start</button>
+        <button data-act="redraw">Redraw (draw by +1 day)</button>
+        <button data-act="check">Check it myself</button>
+      </fieldset>
+      <fieldset>
+        <legend>After Start</legend>
+        <button data-act="open">Open</button>
+        <button data-act="envelope">Envelope</button>
+        <button data-act="guess">Guess</button>
+        <button data-act="reveal">Reveal</button>
+        <button data-act="keep">Keep</button>
+        <button data-act="prize">Claim prize</button>
+        <button data-act="refund">Refund</button>
+        <button data-act="picture">Show my keepsake</button>
+        <button data-act="ics">Calendar file</button>
+        <label>Recovery code <input id="code" /></label>
+        <button data-act="code">Restore secrets</button>
+        <label>Award key <input id="award" value="first-round" /></label>
+        <button data-act="award">Claim award</button>
+      </fieldset>
+    </div>
+    <div>
+      <div id="picture"></div>
+      <h3>Log</h3>
+      <pre id="log"></pre>
+      <h3>Store</h3>
+      <pre id="store"></pre>
+    </div>
+    <script type="module" src="/src/dev/main.ts"></script>
+  </body>
+</html>
