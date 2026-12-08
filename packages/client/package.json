@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./notify": "./src/notify.ts"
+    "./notify": "./src/notify.ts",
+    "./practice": "./src/practice.ts"
   },
   "scripts": {
     "test": "vitest run --passWithNoTests --testTimeout=600000"
