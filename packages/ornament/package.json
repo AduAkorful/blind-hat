@@ -2,7 +2,7 @@
   "name": "@blind-hat/ornament",
   "private": true,
   "version": "0.0.0",
-  "description": "Seeded keepsake ornament generator; each edition must give the same SVG as its Gno package in realms/",
+  "description": "Seeded keepsake and award designs; each design must give the same SVG as its Gno package in realms/",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
