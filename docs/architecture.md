@@ -163,6 +163,18 @@ node apps/check/src/main.ts 1 --network onyx --realm gno.land/r/<publisher>/blin
 
 `apps/web/dev.html` is a plain developer page with a button per flow. It is served by the dev server and left out of the production build.
 
+## The app
+
+`apps/web` is React with no state library and no router package. It looks the same for every occasion: an occasion brings only its words ("your Santa", "your secret giver") and its keepsake design.
+
+- **Look:** `src/ui/tokens.css` holds the colours, type scale, spacing and motion times as CSS custom properties; each part and screen has its own CSS Module. Layouts change at 760 px and 1100 px. From 1100 px a screen is one of three layouts: split (the picture beside the words), centre (one card, for private moments) or wide (a main column and a side column). Every animation stops under `prefers-reduced-motion`.
+- **Fonts:** Bodoni Moda and Jost, self-hosted from the Fontsource packages under the SIL Open Font License; the licences are served at `/licenses/`.
+- **Shared parts** (`src/ui/parts`): `Screen`, `ArchFrame`, `Seal` (it breaks in two to show your person), `Ornament` (drawn in the browser by the same generator the realm uses, shown as an image so the SVG runs nothing), `ProofPips`, `DealtTable` (the waiting room's place cards), `Button`, `Sheet` (a native modal dialog: from the bottom on a phone, from the right on a desktop), `Toast`, `DateLine` (dates in the reader's time zone) and `PublicNote`. `vite dev` serves them all on one page at `/parts`.
+- **Addresses** (`src/app/routes.ts`): `/`, `/practice`, `/new`, `/r/<id>`, `/r/<id>/check`, `/me` and `/notices`, over the History API. An invitation key travels as `/r/<id>#k=…`, in the fragment, so it never reaches a server.
+- **State** (`src/app/services.ts`, `context.tsx`): one `Services` object builds the client once (config, vault, worker jobs, reads) and keeps the wallet, the rounds on screen and the notices in the client's `Store`s. Hooks read them with `useSyncExternalStore`: `useWallet`, `useRound(id)` (kept fresh by `watch`), `useNotices` and `useJob` (a long step with its progress).
+- **Words** (`src/ui/words.ts`): the client's plain sentences become the app's voice there, so the client keeps sentences that read well in logs and tests.
+- **Local play:** with `VITE_TEST_KEYS=1`, `vite dev` on the local network adds a switch to sign as one of nine throwaway keys kept in the browser, each with a `gnokey` line to fund it from test1. Production builds never contain it; a test builds the app with the variable set and fails if the switch or `/parts` is in the output.
+
 ## Networks
 
 Gno sources use gnodev's default test1 address, so tests run in place. `scripts/prepare-realms` rewrites it to the publisher's address for a deployment.
