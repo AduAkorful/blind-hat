@@ -1,0 +1,173 @@
+import { type MemberView, type RoundView, testAddress } from "@blind-hat/chain";
+import { REALM_TIMING } from "@blind-hat/client";
+import { describe, expect, it } from "vitest";
+import {
+  dayAt,
+  defaultDates,
+  draftFrom,
+  draftProblem,
+  fromLocalInput,
+  gnotText,
+  invitees,
+  newDraft,
+  newRoundOf,
+  parseGnot,
+  peopleOf,
+  readSaved,
+  rulesOf,
+  splitRules,
+  toLocalInput,
+  walletsOf,
+} from "../src/app/draft.ts";
+
+const NOW = Math.floor(new Date(2026, 11, 8, 10, 30).getTime() / 1000);
+const HOST = testAddress("host");
+const A = testAddress("a");
+const B = testAddress("b");
+const C = testAddress("c");
+
+describe("dates", () => {
+  it("defaults to a week apart, at set hours", () => {
+    const d = defaultDates(NOW);
+    expect(d.registerBy).toBe(dayAt(NOW, 7, 18));
+    expect(new Date(d.registerBy * 1000).getHours()).toBe(18);
+    expect(d.drawBy - d.registerBy).toBeGreaterThanOrEqual(7 * 86_400 - 3600);
+    expect(new Date(d.exchangeAt * 1000).getHours()).toBe(12);
+    expect(d.revealAt).toBeGreaterThan(d.exchangeAt);
+  });
+
+  it("round-trips through a datetime-local value", () => {
+    const at = dayAt(NOW, 3, 18);
+    expect(fromLocalInput(toLocalInput(at))).toBe(at);
+    expect(fromLocalInput("")).toBeNull();
+    expect(fromLocalInput("tomorrow")).toBeNull();
+  });
+});
+
+describe("amounts", () => {
+  it("reads GNOT as typed", () => {
+    expect(parseGnot("0.5")).toBe(500_000n);
+    expect(parseGnot(" 2 ")).toBe(2_000_000n);
+    expect(parseGnot("1.25 GNOT")).toBe(1_250_000n);
+    expect(parseGnot(".5")).toBe(500_000n);
+    expect(parseGnot("")).toBe(0n);
+    expect(parseGnot("0.0000001")).toBeNull();
+    expect(parseGnot("-1")).toBeNull();
+    expect(parseGnot("1,5")).toBeNull();
+    expect(parseGnot("abc")).toBeNull();
+  });
+
+  it("writes ugnot back as an amount to type", () => {
+    expect(gnotText(500_000n)).toBe("0.5");
+    expect(gnotText(2_000_000n)).toBe("2");
+    expect(gnotText(1_250_001n)).toBe("1.250001");
+  });
+});
+
+describe("people", () => {
+  it("splits pasted addresses and drops repeats", () => {
+    expect(walletsOf(`${A}\n${B}, ${A}  nonsense`)).toEqual({ valid: [A, B], bad: ["nonsense"] });
+  });
+
+  it("adds the host when they put themselves in", () => {
+    const d = { ...newDraft(NOW, "secret-santa"), wallets: `${A}\n${B}`, links: 2 };
+    expect(invitees(d, HOST)).toEqual([HOST, A, B]);
+    expect(invitees({ ...d, me: false }, HOST)).toEqual([A, B]);
+    expect(invitees(d, null)).toEqual([A, B]);
+    expect(invitees({ ...d, wallets: `${HOST}\n${A}` }, HOST)).toEqual([HOST, A]);
+    expect(peopleOf(d, HOST)).toBe(5);
+  });
+});
+
+describe("budget and rules", () => {
+  it("puts the budget on the first line and takes it back out", () => {
+    expect(rulesOf({ budget: " 200 ", rules: "Wrap it.\n" })).toBe("Budget: 200\nWrap it.");
+    expect(rulesOf({ budget: "", rules: "Wrap it." })).toBe("Wrap it.");
+    expect(rulesOf({ budget: "200", rules: "" })).toBe("Budget: 200");
+    expect(splitRules("Budget: 200\nWrap it.")).toEqual({ budget: "200", rules: "Wrap it." });
+    expect(splitRules("Wrap it.")).toEqual({ budget: "", rules: "Wrap it." });
+  });
+});
+
+describe("draftProblem", () => {
+  const ok = { ...newDraft(NOW, "secret-santa"), title: "Office", wallets: [A, B, C].join("\n") };
+
+  it("passes a complete draft", () => {
+    for (const step of ["round", "people", "pots"] as const) expect(draftProblem(ok, step, NOW, HOST, REALM_TIMING), step).toBeNull();
+  });
+
+  it("asks for a name and dates in order", () => {
+    expect(draftProblem({ ...ok, title: " " }, "round", NOW, HOST, REALM_TIMING)).toMatch(/name/);
+    expect(draftProblem({ ...ok, registerBy: NOW - 1 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/future/);
+    expect(draftProblem({ ...ok, drawBy: ok.registerBy + 3600 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/a day/);
+    expect(draftProblem({ ...ok, exchangeAt: ok.drawBy - 1 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/Exchange/);
+    expect(draftProblem({ ...ok, revealAt: ok.exchangeAt - 1 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/Reveal/);
+    // With reveal night off, its date no longer matters.
+    expect(draftProblem({ ...ok, reveal: false, revealAt: 0 }, "round", NOW, HOST, REALM_TIMING)).toBeNull();
+  });
+
+  it("needs four people and real addresses", () => {
+    expect(draftProblem({ ...ok, me: false }, "people", NOW, HOST, REALM_TIMING)).toMatch(/at least 4/);
+    expect(draftProblem({ ...ok, me: false, links: 1 }, "people", NOW, HOST, REALM_TIMING)).toBeNull();
+    expect(draftProblem({ ...ok, wallets: `${A}\ng1nope` }, "people", NOW, HOST, REALM_TIMING)).toMatch(/g1nope/);
+  });
+
+  it("refuses amounts it can't read", () => {
+    expect(draftProblem({ ...ok, starter: "lots" }, "pots", NOW, HOST, REALM_TIMING)).toMatch(/fees/);
+    expect(draftProblem({ ...ok, detective: "1,5" }, "pots", NOW, HOST, REALM_TIMING)).toMatch(/Detective/);
+  });
+});
+
+describe("readSaved", () => {
+  it("reads back what was saved and refuses anything else", () => {
+    const draft = { ...newDraft(NOW, "secret-santa"), title: "Office", links: 2 };
+    expect(readSaved(JSON.stringify({ draft, made: null }))).toEqual({ draft, made: null });
+    expect(readSaved(JSON.stringify({ draft, made: 7 }))?.made).toBe(7);
+    expect(readSaved(null)).toBeNull();
+    expect(readSaved("{")).toBeNull();
+    expect(readSaved(JSON.stringify({ draft, made: -1 }))).toBeNull();
+    expect(readSaved(JSON.stringify({ draft: { ...draft, links: "2" }, made: null }))).toBeNull();
+    const { title: _, ...noTitle } = draft;
+    expect(readSaved(JSON.stringify({ draft: noTitle, made: null }))).toBeNull();
+  });
+});
+
+describe("newRoundOf", () => {
+  it("sends no Detective pot and no reveal night when reveal night is off", () => {
+    const d = { ...newDraft(NOW, "secret-santa"), title: " Office ", budget: "200", detective: "3" };
+    const on = newRoundOf(d, 2_000_000n);
+    expect(on).toMatchObject({ title: "Office", rules: "Budget: 200", starter: 500_000n, gasPot: 2_000_000n, detective: 3_000_000n, revealAt: d.revealAt });
+    const off = newRoundOf({ ...d, reveal: false }, 2_000_000n);
+    expect(off.revealAt).toBe(0);
+    expect(off.detective).toBe(0n);
+  });
+});
+
+describe("draftFrom", () => {
+  const m = (addr: string, out = ""): MemberView => ({ addr, out }) as MemberView;
+  const old = {
+    occasion: "birthday",
+    design: "birthday-2026",
+    theme: "night",
+    title: "Ama turns 30",
+    rules: "Budget: 50\nNo socks.",
+    revealAt: 1,
+    starter: 400_000,
+    host: HOST,
+    members: [m(HOST), m(A), m(B, "absent"), m(C)],
+  } as unknown as RoundView;
+
+  it("keeps the round and the people who stayed, with new dates", () => {
+    const d = draftFrom(old, NOW);
+    expect(d).toMatchObject({ occasion: "birthday", design: "birthday-2026", theme: "night", title: "Ama turns 30", budget: "50", rules: "No socks.", reveal: true, me: true, starter: "0.4", links: 0 });
+    expect(walletsOf(d.wallets).valid).toEqual([A, C]);
+    expect(d.registerBy).toBe(defaultDates(NOW).registerBy);
+  });
+
+  it("keeps everyone invited to a cancelled round", () => {
+    const cancelled = { ...old, cancelled: true, members: [m(A)], invited: [{ addr: HOST, via: "wallet" }, { addr: A, via: "wallet" }, { addr: B, via: "link" }] } as unknown as RoundView;
+    const d = draftFrom(cancelled, NOW);
+    expect(walletsOf(d.wallets).valid).toEqual([A, B]);
+    expect(d.me).toBe(true);
+  });
+});

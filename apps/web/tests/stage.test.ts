@@ -146,6 +146,11 @@ describe("seatsOf", () => {
     const checks = { round: r, checker: null, checks: { changes: [{ step: 2, status: "ok" as const }], opens: [] } };
     expect(seatsOf(r, null, T, checks, 1800)[1]!.state).toBe("sealed");
   });
+
+  it("names an approved link joiner from their request", () => {
+    const r = round({ invited: [{ addr: "g1k", via: "link" }], requests: [{ addr: "g1k", name: "Kofi", link: "", status: "approved", relayer: "", at: T }] });
+    expect(seatsOf(r, null, T, null, 1800).at(-1)!.name).toBe("Kofi");
+  });
 });
 
 describe("hatEvent and opensOf", () => {

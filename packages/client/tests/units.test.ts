@@ -25,6 +25,7 @@ import {
   saltIndex,
   secretsOf,
   shareText,
+  timingFrom,
 } from "../src/index.ts";
 import { bytesToHex, sha256 } from "./util.ts";
 
@@ -182,5 +183,13 @@ describe("small pieces", () => {
     expect(Math.round(noRedrawChance(30, 0.01) * 100)).toBe(74);
     expect(Math.round(noRedrawChance(100, 0.01) * 100)).toBe(37);
     expect(redrawRiskLine(30)).toContain("74%");
+  });
+});
+
+describe("timingFrom", () => {
+  it("reads a test realm's cut waiting times and ignores the rest", () => {
+    expect(timingFrom("checkWindow=0, drawLead=0,prizeAfter=10")).toEqual({ checkWindow: 0, drawLead: 0, prizeAfter: 10 });
+    expect(timingFrom("checkWindow=-1,other=5,drawLead=x")).toEqual({});
+    expect(timingFrom(undefined)).toEqual({});
   });
 });

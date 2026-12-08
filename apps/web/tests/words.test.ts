@@ -20,6 +20,11 @@ describe("problemWords", () => {
     expect(problemWords(new Problem("precheck", "Ama still has to register again."))).toBe("Ama still needs to shuffle in again.");
   });
 
+  it("names dates as the screens label them", () => {
+    expect(problemWords(new Problem("precheck", "Dates can only move later: draw by."))).toBe("Dates can only move later. Set “Open your card by” back to where it was or later.");
+    expect(problemWords(new Problem("precheck", "This date has passed and cannot change: register by."))).toBe("“Names in by” has passed, so it stays as it was.");
+  });
+
   it("turns the waiting time before Start into when it opens", () => {
     expect(problemWords(new Problem("precheck", "The hat changed less than 30 minutes ago. Wait 12 more minutes for the checks."))).toBe(
       "You can start in 12 minutes. The hat stays still for 30 minutes after each change, so anyone can check it.",
