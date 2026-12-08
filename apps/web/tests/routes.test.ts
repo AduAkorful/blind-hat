@@ -9,6 +9,7 @@ describe("parseRoute", () => {
     expect(parseRoute("/new", "#again=4")).toEqual({ name: "new", from: 4 });
     expect(parseRoute("/new", "#again=04")).toEqual({ name: "new", from: null });
     expect(parseRoute("/r/12/host")).toEqual({ name: "host", id: 12 });
+    expect(parseRoute("/r/12/ornament")).toEqual({ name: "ornament", id: 12 });
     expect(parseRoute("/me")).toEqual({ name: "me" });
     expect(parseRoute("/notices")).toEqual({ name: "notices" });
     expect(parseRoute("/parts")).toEqual({ name: "parts" });
@@ -52,6 +53,6 @@ describe("pathOf", () => {
     expect(pathOf({ name: "round", id: 4, link: "secret" })).toBe("/r/4");
     expect(pathOf({ name: "check", id: 4 })).toBe("/r/4/check");
     expect(pathOf({ name: "notices" })).toBe("/notices");
-    for (const p of ["/", "/practice", "/new", "/me", "/notices", "/r/9", "/r/9/check", "/r/9/host"]) expect(pathOf(parseRoute(p))).toBe(p);
+    for (const p of ["/", "/practice", "/new", "/me", "/notices", "/r/9", "/r/9/check", "/r/9/host", "/r/9/ornament"]) expect(pathOf(parseRoute(p))).toBe(p);
   });
 });

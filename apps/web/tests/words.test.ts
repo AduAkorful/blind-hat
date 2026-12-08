@@ -1,7 +1,7 @@
 import { Problem, startProblem } from "@blind-hat/client";
 import { describe, expect, it } from "vitest";
 import { dateLine } from "../src/ui/parts/DateLine.tsx";
-import { occasionWords, problemWords } from "../src/ui/words.ts";
+import { aboutGnot, occasionWords, problemWords } from "../src/ui/words.ts";
 
 describe("occasionWords", () => {
   it("brings only the occasion's word for the giver", () => {
@@ -73,5 +73,12 @@ describe("dateLine", () => {
   });
   it("moves to the reader's zone", () => {
     expect(dateLine(at, { locale: "en-GB", timeZone: "Pacific/Auckland" })).toBe("Sat 19 Dec");
+  });
+});
+
+describe("aboutGnot", () => {
+  it("keeps whole cents and rounds a finer share down, saying so", () => {
+    expect(aboutGnot(500_000n)).toBe("0.5 GNOT");
+    expect(aboutGnot(333_333n)).toBe("about 0.33 GNOT");
   });
 });

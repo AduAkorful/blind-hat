@@ -1,6 +1,6 @@
 import type { ChangeView, MemberView, RoundView } from "@blind-hat/chain";
 import { describe, expect, it } from "vitest";
-import { hatEvent, opensOf, seatsOf, stageOf } from "../src/app/stage.ts";
+import { circleOf, drawnPhase, hatEvent, opensOf, pairOf, revealsOf, seatsOf, stageOf } from "../src/app/stage.ts";
 
 const T = 1_800_000_000;
 const HOST = "g1host";
@@ -167,5 +167,41 @@ describe("hatEvent and opensOf", () => {
   it("counts opens", () => {
     const r = round({ startedAt: T, members: [member("g1a", { opened: true }), member("g1b", { name: "Yaw" }), member("g1c", { out: "left" })] });
     expect(opensOf(r)).toEqual({ opened: 1, total: 2, waitingFor: ["Yaw"] });
+  });
+});
+
+describe("after the draw", () => {
+  const me = "g1me";
+  const drawn = (over: Partial<RoundView> = {}, mine: Partial<MemberView> = {}) =>
+    round({ startedAt: T, roundSeed: "ab", revealAt: T + 7 * 86_400, members: [member(me, { opened: true, ...mine })], ...over });
+
+  it("moves from your person to the guess, then reveal night", () => {
+    const r = drawn();
+    const m = r.members[0]!;
+    expect(drawnPhase(r, m, r.exchangeAt - 1)).toBe("person");
+    expect(drawnPhase(r, m, r.exchangeAt)).toBe("guess");
+    expect(drawnPhase(r, m, r.revealAt - 1)).toBe("guess");
+    expect(drawnPhase(r, m, r.revealAt)).toBe("reveal");
+    expect(drawnPhase(r, { ...m, card: 0 }, r.revealAt)).toBe("night");
+    expect(stageOf({ round: r, me, link: null, now: r.exchangeAt })).toEqual({ kind: "drawn", phase: "guess" });
+  });
+
+  it("keeps the ornament on exchange day when there is no reveal night", () => {
+    const r = drawn({ revealAt: 0 });
+    expect(drawnPhase(r, r.members[0]!, r.exchangeAt - 1)).toBe("person");
+    expect(drawnPhase(r, r.members[0]!, r.exchangeAt + 30 * 86_400)).toBe("keep");
+  });
+
+  it("fills the circle in as cards are revealed", () => {
+    const [a, b, c, d] = ["g1a", "g1b", "g1c", "g1d"];
+    const r = round({
+      members: [member(a!, { card: 2, guess: d! }), member(b!, { card: 0 }), member(c!), member(d!, { card: 1, guess: c! }), member("g1gone", { out: "absent", card: 3 })],
+    });
+    expect(circleOf(r).map((m) => m?.addr ?? null)).toEqual([b, d, a, null]);
+    // a holds card 2: card 1 (d) gave to a; card 3 is not revealed yet.
+    expect(pairOf(r, a!)).toEqual({ santa: r.members[3], to: null });
+    expect(pairOf(r, b!).santa).toBeNull();
+    expect(pairOf(r, c!)).toEqual({ santa: null, to: null });
+    expect(revealsOf(r)).toEqual({ revealed: 3, guessed: 2, total: 4 });
   });
 });
