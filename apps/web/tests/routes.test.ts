@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { linkFromHash, parseRoute, pathOf } from "../src/app/routes.ts";
+import { linkFromHash, parseRoute, pathOf, practicePath } from "../src/app/routes.ts";
 
 describe("parseRoute", () => {
   it("reads every address the app has", () => {
     expect(parseRoute("/")).toEqual({ name: "home" });
-    expect(parseRoute("/practice")).toEqual({ name: "practice" });
+    expect(parseRoute("/practice")).toEqual({ name: "practice", occasion: null, from: null, link: null });
     expect(parseRoute("/new")).toEqual({ name: "new", from: null });
     expect(parseRoute("/new", "#again=4")).toEqual({ name: "new", from: 4 });
     expect(parseRoute("/new", "#again=04")).toEqual({ name: "new", from: null });
@@ -15,6 +15,18 @@ describe("parseRoute", () => {
     expect(parseRoute("/parts")).toEqual({ name: "parts" });
     expect(parseRoute("/r/12")).toEqual({ name: "round", id: 12, link: null });
     expect(parseRoute("/r/12/check")).toEqual({ name: "check", id: 12 });
+  });
+
+  it("carries the practice round's occasion, and the invitation it came from", () => {
+    expect(parseRoute("/practice", "#occasion=birthday")).toEqual({ name: "practice", occasion: "birthday", from: null, link: null });
+    expect(parseRoute("/practice", "#occasion=birthday&from=7&k=abc_-1")).toEqual({ name: "practice", occasion: "birthday", from: 7, link: "abc_-1" });
+    // A link key means nothing without its round, and odd values are dropped.
+    expect(parseRoute("/practice", "#k=abc")).toEqual({ name: "practice", occasion: null, from: null, link: null });
+    expect(parseRoute("/practice", "#occasion=Bad!&from=0")).toEqual({ name: "practice", occasion: null, from: null, link: null });
+    expect(practicePath("secret-santa")).toBe("/practice#occasion=secret-santa");
+    expect(practicePath("secret-santa", 7, "abc")).toBe("/practice#occasion=secret-santa&from=7&k=abc");
+    expect(practicePath("secret-santa", 7, null)).toBe("/practice#occasion=secret-santa&from=7");
+    expect(parseRoute("/practice", practicePath("birthday", 3, "k1").slice("/practice".length))).toEqual({ name: "practice", occasion: "birthday", from: 3, link: "k1" });
   });
 
   it("forgives a trailing slash", () => {
