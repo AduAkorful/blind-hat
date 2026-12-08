@@ -26,6 +26,17 @@ export default function TestKeys() {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
 
+  // A reload forgets the signer; pick the same test key up again, as Adena would reconnect.
+  useEffect(() => {
+    if (sv.cfg.network !== "local" || wallet.status !== "known" || wallet.kind !== "key") return;
+    void (async () => {
+      for (let n = 1; n <= COUNT; n++) {
+        const hex = await sv.vault.get(`bh1:testkey:${sv.cfg.chainId}:${n}`);
+        if (hex && addressOf(publicKeyOf(keyFromHex(hex))) === wallet.address) return sv.useSigner(keySigner(sv.rpc, sv.cfg.chainId, keyFromHex(hex)));
+      }
+    })();
+  }, [sv, wallet.status, wallet.kind, wallet.address]);
+
   useEffect(() => {
     if (!open || sv.cfg.network !== "local") return;
     let live = true;
@@ -48,7 +59,7 @@ export default function TestKeys() {
   if (sv.cfg.network !== "local") return null;
 
   const fund = (addr: string) =>
-    `gnokey maketx send -send 10000000ugnot -to ${addr} -gas-fee 1000000ugnot -gas-wanted 200000 -chainid ${sv.cfg.chainId} -remote ${sv.cfg.rpc} -broadcast test1`;
+    `gnokey maketx send -send 10000000ugnot -to ${addr} -gas-fee 1000000ugnot -gas-wanted 2000000 -chainid ${sv.cfg.chainId} -remote ${sv.cfg.rpc} -broadcast test1`;
 
   return (
     <div className={s.dock} data-marker={TEST_KEYS_MARKER}>

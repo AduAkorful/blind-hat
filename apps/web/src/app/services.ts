@@ -9,6 +9,7 @@ import {
   type Signer,
   type SignerKind,
   type Vault,
+  type AdenaClient,
   Backend,
   Problem,
   Reads,
@@ -16,8 +17,12 @@ import {
   adenaFrom,
   adenaSigner,
   connect,
+  dailyCap,
   keySigner,
   loadSessionKey,
+  newSessionKey,
+  registerWithAdena,
+  saveSessionKey,
   sessionState,
   watch,
 } from "@blind-hat/client";
@@ -60,6 +65,7 @@ export class Services {
   readonly notices = new Store<Loaded<Notice[]>>({ value: null, error: null, loading: false });
   private readonly rounds = new Map<number, Store<Loaded<RoundView>>>();
   private stopWatch: (() => void) | null = null;
+  private adena: AdenaClient | null = null;
 
   constructor(cfg: Config, vault: Vault, jobs: CryptoJobs, known: { address: string; kind: SignerKind } | null) {
     this.cfg = cfg;
@@ -94,6 +100,7 @@ export class Services {
     this.wallet.set({ ...before, status: "connecting" });
     try {
       const acc = await connect(client, this.cfg.chainId);
+      this.adena = client;
       await this.useSigner(adenaSigner(client, this.rpc, this.cfg.chainId, acc.address));
     } catch (e) {
       this.wallet.set(before);
@@ -112,6 +119,33 @@ export class Services {
     await this.vault.put(Services.knownKey(this.cfg.chainId), JSON.stringify({ address: signer.address, kind: signer.kind }));
     this.wallet.set({ status: "ready", address: signer.address, kind: signer.kind, signer, quick });
     void this.loadNotices();
+  }
+
+  /** Whether a step should offer to let this browser sign: Adena is in use and has no working key here. */
+  offersSigning(): boolean {
+    const w = this.wallet.get();
+    return w.kind === "adena" && !w.quick && this.adena !== null;
+  }
+
+  /** What this browser's key may spend a day, in ugnot, at today's gas price. */
+  async signingCap(): Promise<bigint> {
+    return dailyCap(await this.rpc.gasPrice());
+  }
+
+  /**
+   * One Adena approval registers a key that only this browser holds, for this
+   * realm only, with a daily limit. "unsupported" when this Adena cannot sign
+   * it; the app then asks Adena at each step.
+   */
+  async allowSigning(): Promise<"allowed" | "unsupported"> {
+    const w = this.wallet.get();
+    if (w.kind !== "adena" || !w.signer || !this.adena) throw new Problem("wallet", "Connect a wallet first.");
+    const key = newSessionKey();
+    const res = await registerWithAdena(this.adena, this.rpc, w.signer.address, key, this.cfg.realm);
+    if (res === "unsupported") return "unsupported";
+    await saveSessionKey(this.vault, this.cfg.chainId, w.signer.address, key);
+    this.wallet.set({ ...this.wallet.get(), quick: keySigner(this.rpc, this.cfg.chainId, key.secret, w.signer.address) });
+    return "allowed";
   }
 
   /** Forgets the wallet in this browser. Round secrets stay in the vault. */

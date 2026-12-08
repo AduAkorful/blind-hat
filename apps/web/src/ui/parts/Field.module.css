@@ -1,0 +1,64 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+}
+
+.label {
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* An underline, not a box: the field reads as a line on a card. */
+.input {
+  width: 100%;
+  padding: 8px 0 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cream);
+  font: 400 var(--fs-field) / 1.35 var(--serif);
+  resize: vertical;
+  transition: border-color var(--t-fast);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--gold);
+  box-shadow: 0 1px 0 var(--gold);
+}
+
+.input[aria-invalid="true"] {
+  border-bottom-color: var(--cream);
+}
+
+textarea.input {
+  font-size: 17px;
+}
+
+.mono {
+  font: 400 17px / 1.4 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: var(--fs-small);
+  color: var(--dim);
+}
+
+.count {
+  margin-left: auto;
+}
+
+.over {
+  margin-left: auto;
+  color: var(--cream);
+}

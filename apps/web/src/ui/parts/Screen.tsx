@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Link } from "../../app/route.tsx";
 import s from "./Screen.module.css";
 
@@ -28,12 +28,29 @@ export interface ScreenProps {
   children?: ReactNode;
 }
 
+/** Set once the first screen has shown, so a page load keeps the browser's own focus. */
+let shown = false;
+
 export function Screen({ layout = "center", eyebrow, title, lede, art, artFirst, foot, side, corner, children }: ScreenProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // A new screen replaces the button that led to it, which drops focus to the page. Put it on
+  // the new heading instead, so a screen reader reads where the person is and Tab carries on from there.
+  useEffect(() => {
+    if (shown && (document.activeElement === document.body || document.activeElement === null)) {
+      window.scrollTo(0, 0);
+      heading.current?.focus({ preventScroll: true });
+    }
+    shown = true;
+  }, [title]);
   const head =
     eyebrow || title || lede ? (
       <header className={s.head}>
         {eyebrow ? <p className={s.eyebrow}>{eyebrow}</p> : null}
-        {title ? <h1 className={s.title}>{title}</h1> : null}
+        {title ? (
+          <h1 className={s.title} ref={heading} tabIndex={-1}>
+            {title}
+          </h1>
+        ) : null}
         {lede ? <p className={s.lede}>{lede}</p> : null}
       </header>
     ) : null;

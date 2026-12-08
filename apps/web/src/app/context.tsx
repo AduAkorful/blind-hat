@@ -87,3 +87,55 @@ export function useJob<T>(): Job<T> {
   const reset = useCallback(() => set({ state: "idle", progress: null, result: null, error: null }), []);
   return { ...st, run, reset };
 }
+
+/**
+ * Whether Adena is in this browser. It adds itself after the page loads, so
+ * this looks for a few seconds before saying it is missing.
+ */
+export function useAdena(): "looking" | "here" | "missing" {
+  const has = () => typeof (globalThis as { adena?: unknown }).adena === "object";
+  const [state, setState] = useState<"looking" | "here" | "missing">(has() ? "here" : "looking");
+  useEffect(() => {
+    if (state !== "looking") return;
+    let tries = 0;
+    const t = setInterval(() => {
+      if (has()) setState("here");
+      else if (++tries >= 8) setState("missing");
+      else return;
+      clearInterval(t);
+    }, 500);
+    return () => clearInterval(t);
+  }, [state]);
+  return state;
+}
+
+/** Runs a read whenever its key changes; the last answer wins. */
+export function useRead<T>(key: string | null, read: () => Promise<T>): Loaded<T> & { again: () => void } {
+  const [v, set] = useState<Loaded<T>>({ value: null, error: null, loading: key !== null });
+  const [n, bump] = useState(0);
+  const latest = useRef(read);
+  latest.current = read;
+  useEffect(() => {
+    if (key === null) return;
+    let live = true;
+    set((p) => ({ ...p, loading: true }));
+    latest.current().then(
+      (value) => live && set({ value, error: null, loading: false }),
+      (e: unknown) => live && set((p) => ({ value: p.value, error: asProblem(e), loading: false })),
+    );
+    return () => {
+      live = false;
+    };
+  }, [key, n]);
+  return { ...v, again: () => bump((x) => x + 1) };
+}
+
+/** The time in Unix seconds, ticking every `every` ms, so dates on screen move on by themselves. */
+export function useNow(every = 30_000): number {
+  const [t, set] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const i = setInterval(() => set(Math.floor(Date.now() / 1000)), every);
+    return () => clearInterval(i);
+  }, [every]);
+  return t;
+}

@@ -1,4 +1,7 @@
 .pips {
+  /* A grid of 1fr columns has no width of its own; inside a centring flex row it would collapse. */
+  width: 100%;
+  max-width: 420px;
   display: grid;
   grid-template-columns: repeat(20, 1fr);
   gap: 5px;

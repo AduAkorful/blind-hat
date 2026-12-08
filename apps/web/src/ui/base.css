@@ -62,8 +62,9 @@ svg {
   color: var(--ox-1);
 }
 
-/* Focus lands on <main> after moving between screens; it needs no ring. */
-main:focus {
+/* Focus lands on <main>, or the new heading, after moving between screens; neither needs a ring. */
+main:focus,
+h1[tabindex="-1"]:focus {
   outline: none;
 }
 
