@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { linkFromHash, parseRoute, pathOf } from "../src/app/routes.ts";
+
+describe("parseRoute", () => {
+  it("reads every address the app has", () => {
+    expect(parseRoute("/")).toEqual({ name: "home" });
+    expect(parseRoute("/practice")).toEqual({ name: "practice" });
+    expect(parseRoute("/new")).toEqual({ name: "new" });
+    expect(parseRoute("/me")).toEqual({ name: "me" });
+    expect(parseRoute("/notices")).toEqual({ name: "notices" });
+    expect(parseRoute("/parts")).toEqual({ name: "parts" });
+    expect(parseRoute("/r/12")).toEqual({ name: "round", id: 12, link: null });
+    expect(parseRoute("/r/12/check")).toEqual({ name: "check", id: 12 });
+  });
+
+  it("forgives a trailing slash", () => {
+    expect(parseRoute("/me/")).toEqual({ name: "me" });
+    expect(parseRoute("/r/3/")).toEqual({ name: "round", id: 3, link: null });
+  });
+
+  it("keeps the invitation key from the fragment", () => {
+    expect(parseRoute("/r/7", "#k=abc_DEF-123")).toEqual({ name: "round", id: 7, link: "abc_DEF-123" });
+    expect(parseRoute("/r/7", "#x=1&k=key")).toEqual({ name: "round", id: 7, link: "key" });
+  });
+
+  it("refuses round ids that are not plain positive numbers", () => {
+    for (const p of ["/r/0", "/r/01", "/r/-1", "/r/1.5", "/r/abc", "/r/", "/r/1e3", "/r/9999999999999999", "/r/1/other", "/r/1/check/x"])
+      expect(parseRoute(p).name, p).toBe("missing");
+  });
+
+  it("names unknown paths", () => {
+    expect(parseRoute("/nowhere")).toEqual({ name: "missing", path: "/nowhere" });
+  });
+});
+
+describe("linkFromHash", () => {
+  it("accepts only base64url keys", () => {
+    expect(linkFromHash("")).toBeNull();
+    expect(linkFromHash("#k=")).toBeNull();
+    expect(linkFromHash("#k=a b")).toBeNull();
+    expect(linkFromHash("#k=<script>")).toBeNull();
+    expect(linkFromHash("k=ok")).toBe("ok");
+  });
+});
+
+describe("pathOf", () => {
+  it("writes addresses back, without the invitation key", () => {
+    expect(pathOf({ name: "home" })).toBe("/");
+    expect(pathOf({ name: "round", id: 4, link: "secret" })).toBe("/r/4");
+    expect(pathOf({ name: "check", id: 4 })).toBe("/r/4/check");
+    expect(pathOf({ name: "notices" })).toBe("/notices");
+    for (const p of ["/", "/practice", "/new", "/me", "/notices", "/r/9", "/r/9/check"]) expect(pathOf(parseRoute(p))).toBe(p);
+  });
+});
