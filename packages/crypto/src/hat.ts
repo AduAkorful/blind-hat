@@ -52,7 +52,7 @@ function joinInput(ctx: Context, before: Hat, address: string, keys: PublicKeys,
  * Registering: lock every card, add your own as `(0, M, x·B)`, and mix. Returns
  * the new hat and everything needed to check it.
  */
-export function join(ctx: Context, before: Hat, address: string, secrets: Secrets, rng?: Rng): { hat: Hat; proof: JoinProof } {
+export function join(ctx: Context, before: Hat, address: string, secrets: Secrets, rng?: Rng, onRound?: (done: number) => void): { hat: Hat; proof: JoinProof } {
   const { keys, tag, proof: keyProof } = proveKeys(ctx, secrets, before.base, rng);
   const locks = before.cards.map((c, k): Lock => {
     const added = mul(c.c1, secrets.y);
@@ -61,7 +61,7 @@ export function join(ctx: Context, before: Hat, address: string, secrets: Secret
   const input = joinInput(ctx, before, address, keys, tag, locks.map((l) => l.c2));
   const plan = randomPlan(input.cards.length, rng);
   const hat = applyMix(input, plan);
-  return { hat, proof: { keys, tag, keyProof, locks, mix: proveMix(ctx, input, hat, plan, rng) } };
+  return { hat, proof: { keys, tag, keyProof, locks, mix: proveMix(ctx, input, hat, plan, rng, onRound) } };
 }
 
 /** Where a check failed: the part a flag points at. */
@@ -84,10 +84,10 @@ export const joinMixInput = (ctx: Context, before: Hat, address: string, proof: 
   joinInput(ctx, before, address, proof.keys, proof.tag, proof.locks.map((l) => l.c2));
 
 /** A mix with no new card, after a redraw. */
-export function mixAgain(ctx: Context, before: Hat, rng?: Rng): { hat: Hat; proof: MixProof } {
+export function mixAgain(ctx: Context, before: Hat, rng?: Rng, onRound?: (done: number) => void): { hat: Hat; proof: MixProof } {
   const plan = randomPlan(before.cards.length, rng);
   const hat = applyMix(before, plan);
-  return { hat, proof: proveMix(ctx, before, hat, plan, rng) };
+  return { hat, proof: proveMix(ctx, before, hat, plan, rng, onRound) };
 }
 
 /** One unlock piece: `U = y·c1` for one card. */

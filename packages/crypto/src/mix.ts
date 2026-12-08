@@ -45,15 +45,22 @@ export function mixBits(ctx: Context, input: Hat, output: Hat, commits: Uint8Arr
 
 export const bitAt = (bits: Uint8Array, r: number): number => (bits[r >> 3]! >> (r & 7)) & 1;
 
-/** Proves `output = applyMix(input, plan)` without showing the plan. */
-export function proveMix(ctx: Context, input: Hat, output: Hat, plan: MixPlan, rng?: Rng): MixProof {
+/**
+ * Proves `output = applyMix(input, plan)` without showing the plan. `onRound`
+ * hears how many of the MIX_ROUNDS trial mixes are done, for a progress display.
+ */
+export function proveMix(ctx: Context, input: Hat, output: Hat, plan: MixPlan, rng?: Rng, onRound?: (done: number) => void): MixProof {
   const n = input.cards.length;
   // the lock sum is multiplied about 81·n times, so its table pays for itself
   precomputed(input.lockSum);
   precomputed(output.lockSum);
   const seeds = Array.from({ length: MIX_ROUNDS }, () => (rng ?? randomBytes)(32));
   const plans = seeds.map((s) => planFrom(s, n));
-  const commits = plans.map((w) => hatHash(ctx, applyMix(input, w)));
+  const commits = plans.map((w, r) => {
+    const c = hatHash(ctx, applyMix(input, w));
+    onRound?.(r + 1);
+    return c;
+  });
   const bits = mixBits(ctx, input, output, commits);
   const sInv = inv(plan.s);
   const openings = seeds.map((seed, r): MixOpening => {
