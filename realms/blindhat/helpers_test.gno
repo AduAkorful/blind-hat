@@ -68,7 +68,7 @@ func create(cur realm, t *testing.T, id uint64, host string, registerBy, drawBy,
 	t.Helper()
 	nextID = id - 1
 	testing.SetRealm(user(host))
-	got := Create(cross(cur), occasionSecretSanta, "Round "+idStr(id), "", registerBy, drawBy, exchangeAt, revealAt, 0, 0, "")
+	got := Create(cross(cur), occasionSecretSanta, "", "", "Round "+idStr(id), "", registerBy, drawBy, exchangeAt, revealAt, 0, 0, "")
 	uassert.Equal(t, id, got)
 	return mustRound(id)
 }

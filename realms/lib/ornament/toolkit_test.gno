@@ -56,3 +56,18 @@ func TestHexPrefix(t *testing.T) {
 		t.Errorf("HexPrefix = %q", got)
 	}
 }
+
+func TestTextPath(t *testing.T) {
+	for _, v := range vecTexts {
+		if got := TextPath(v.text, v.x, v.y, v.s); got != v.want {
+			t.Errorf("TextPath(%q) = %q, want %q", v.text, got, v.want)
+		}
+	}
+}
+
+func TestFactOf(t *testing.T) {
+	in := Input{Facts: []Fact{{"kept", 3}}}
+	if in.FactOf("kept") != 3 || in.FactOf("hosted") != 0 {
+		t.Errorf("FactOf = %d, %d", in.FactOf("kept"), in.FactOf("hosted"))
+	}
+}

@@ -8,7 +8,12 @@ export const inputOf = (i: number, over: Partial<Input> = {}): Input => ({
   roundSeed: seedOf("round", 0),
   name: "",
   occasion: "secret-santa",
+  design: "secret-santa-2026",
+  theme: "",
+  award: "",
+  title: "",
   charms: [] as Charm[],
+  facts: [],
   bare: false,
   ...over,
 });

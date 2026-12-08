@@ -1,4 +1,4 @@
-package y2026
+package awards2026
 
 import (
 	"crypto/sha256"
@@ -9,7 +9,7 @@ import (
 )
 
 func vecInput(t *testing.T, i int) ornament.Input {
-	v := vecOrnaments[i]
+	v := vecCases[i]
 	seed, err := hex.DecodeString(v.seed)
 	if err != nil {
 		t.Fatal(err)
@@ -18,11 +18,23 @@ func vecInput(t *testing.T, i int) ornament.Input {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return ornament.Input{Seed: seed, RoundSeed: round, Name: v.name, Occasion: v.occasion, Charms: v.charms, Bare: v.bare}
+	return ornament.Input{
+		Seed:      seed,
+		RoundSeed: round,
+		Name:      v.name,
+		Occasion:  v.occasion,
+		Design:    ID,
+		Theme:     v.theme,
+		Award:     v.award,
+		Title:     v.title,
+		Charms:    v.charms,
+		Facts:     v.facts,
+		Bare:      v.bare,
+	}
 }
 
 func TestRenderMatchesTypeScript(t *testing.T) {
-	for i, v := range vecOrnaments {
+	for i, v := range vecCases {
 		svg := Render(vecInput(t, i))
 		h := sha256.Sum256([]byte(svg))
 		if hex.EncodeToString(h[:]) == v.svgHash && len(svg) == v.svgLen {
@@ -55,7 +67,7 @@ func TestFullSVGs(t *testing.T) {
 }
 
 func TestTraitsMatchTypeScript(t *testing.T) {
-	for i, v := range vecOrnaments {
+	for i, v := range vecCases {
 		got := Traits(vecInput(t, i))
 		if len(got) != len(v.traits) {
 			t.Fatalf("case %d: %d traits, want %d", i, len(got), len(v.traits))

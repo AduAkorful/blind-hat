@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Rand, charmsInOrder, escapeXml, initials } from "../src/index.ts";
+import { type Input, Rand, charmsInOrder, escapeXml, factOf, glyphOf, initials, textPath, textWidth } from "../src/index.ts";
 import { div } from "../src/toolkit.ts";
 import { seedOf } from "./helpers.ts";
 
@@ -52,5 +52,30 @@ describe("helpers", () => {
 
   it("orders charms and drops repeats", () => {
     expect(charmsInOrder(["host", "detective", "host"])).toEqual(["detective", "host"]);
+  });
+});
+
+describe("stroke text", () => {
+  it("uppercases only a to z, folds accented letters to their base, and marks the rest", () => {
+    expect(glyphOf("a")).toBe(glyphOf("A"));
+    expect(glyphOf("é")).toBe(glyphOf("E"));
+    expect(glyphOf("Ŋ")).toBe(glyphOf("N"));
+    expect(glyphOf("ɔ")).toBe(glyphOf("O"));
+    expect(glyphOf("🎅")).not.toBe("");
+    expect(glyphOf("ß")).not.toBe(glyphOf("S"));
+  });
+
+  it("draws in whole numbers and skips spaces", () => {
+    expect(textPath("A B", 10, 20, 2)).toMatch(/^M[\d L M]+$/);
+    expect(textPath("A B", 0, 0, 1)).toBe(textPath("A", 0, 0, 1) + textPath("B", 12, 0, 1));
+    expect(textWidth("AB", 2)).toBe(20);
+  });
+});
+
+describe("facts", () => {
+  it("reads a fact by key, and 0 when missing", () => {
+    const input = { facts: [{ key: "kept", value: 3 }] } as unknown as Input;
+    expect(factOf(input, "kept")).toBe(3);
+    expect(factOf(input, "hosted")).toBe(0);
   });
 });

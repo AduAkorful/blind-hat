@@ -21,7 +21,7 @@ func TestMainRound(cur realm, t *testing.T) {
 	nextID = fx.ID - 1
 	testing.SetRealm(user("alice"))
 	fund(11_000_000)
-	id := Create(cross(cur), occasionSecretSanta, "Office party", "Keep it under 20 GNOT.", t0+3*day, t0+5*day, t0+10*day, t0+12*day, 1_000_000, 4_000_000, "")
+	id := Create(cross(cur), occasionSecretSanta, "", "", "Office party", "Keep it under 20 GNOT.", t0+3*day, t0+5*day, t0+10*day, t0+12*day, 1_000_000, 4_000_000, "")
 	testing.SetOriginSend(nil)
 	urequire.Equal(t, fx.ID, id)
 	r := mustRound(id)
@@ -191,6 +191,10 @@ func TestMainRound(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "The reveal proof does not hold.", func() {
 		Reveal(cross(cur), id, []byte(fx.Reveals[0].Proof))
 	})
+	named := map[string]int{}
+	for _, n := range fx.Names[:4] {
+		named[n] = readStats(addr(n)).Detective
+	}
 	for _, rv := range fx.Reveals {
 		testing.SetRealm(user(rv.Who))
 		Reveal(cross(cur), id, []byte(rv.Proof))
@@ -204,9 +208,33 @@ func TestMainRound(cur realm, t *testing.T) {
 		}
 	}
 
+	// Every correct guess counted once, for the guesser.
+	for _, c := range fx.Charms {
+		want := 0
+		if len(c.Charms) > 0 && c.Charms[0] == "detective" {
+			want = 1
+		}
+		uassert.Equal(t, named[c.Who]+want, readStats(addr(c.Who)).Detective, c.Who)
+	}
+
 	// Keepsakes stay where they are: every write to the token fails.
 	tid := mem(r, "alice").Keepsake
 	uassert.Equal(t, "1-1", tid)
+	in := KeepsakeInput(tid)
+	uassert.Equal(t, "secret-santa-2026", in.Design)
+	uassert.Equal(t, "Office party", in.Title)
+	facts := map[string]int{}
+	for _, f := range in.Facts {
+		facts[f.Key] = f.Value
+	}
+	uassert.Equal(t, 4, facts["group"])
+	uassert.Equal(t, 2026, facts["year"])
+	uassert.Equal(t, 2026, facts["since"])
+	uassert.True(t, facts["kept"] >= 1)
+	// A group of four earns no round awards.
+	testing.SetRealm(user("alice"))
+	uassert.AbortsWithMessage(t, cur, "You have not earned that award.", func() { ClaimAward(cross(cur), "host", id) })
+	uassert.AbortsWithMessage(t, cur, "You have not earned that award.", func() { ClaimAward(cross(cur), "detective", id) })
 	testing.SetRealm(user("alice"))
 	uassert.ErrorIs(t, Keepsakes().TransferFrom(0, cur, addr("alice"), addr("bob"), grc721.TokenID(tid)), errNotTradeable)
 	uassert.ErrorIs(t, Keepsakes().Approve(0, cur, addr("bob"), grc721.TokenID(tid)), errNotTradeable)

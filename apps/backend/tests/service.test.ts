@@ -290,6 +290,18 @@ describe("notices", () => {
     expect(kinds(round({ members: [member()], flags: [{ by: "x", offender: "y", part: "mix 3", time: 50 }] }), 100)).toEqual(["flag-upheld"]);
     expect(kinds(round({ members: [member()], cancelled: true }), 100)).toEqual(["cancelled"]);
   });
+  it("offers the launch awards a wallet has earned in its rounds", () => {
+    const six = (o: Partial<MemberView>[] = []) =>
+      ["alice", "b", "c", "d", "e", "f"].map((n, i) => member({ addr: testAddress(n), card: i, keepsake: "", ...o[i] }));
+    const awards = (r: RoundView, held: string[] = []) => notices(me, [r], 9 * D, new Set(held)).filter((n) => n.kind === "award").map((n) => n.id);
+    const drawn = { startedAt: 2 * D, roundSeed: "ab", prizeFixed: false };
+    // A keepsake earns first-round; naming your Santa (card before yours) in a round of six earns detective.
+    expect(awards(round({ ...drawn, members: six([{ keepsake: "4-1", keptAt: 6 * D, guess: testAddress("f") }]) }))).toEqual(["award:detective:4", "award:first-round"]);
+    expect(awards(round({ ...drawn, members: six([{ keepsake: "4-1", guess: testAddress("b") }]) }), ["first-round"])).toEqual([]);
+    // The host of a finished round of six, but not of five.
+    expect(awards(round({ ...drawn, host: me, members: six([{}, { keepsake: "4-2" }]) }))).toEqual(["award:host:4"]);
+    expect(awards(round({ ...drawn, host: me, members: six([{}, { keepsake: "4-2" }, {}, {}, {}, { out: "left" }]) }))).toEqual([]);
+  });
   it("tells a link joiner their request was answered", () => {
     expect(kinds(round({ requests: [{ addr: me, status: "approved", at: 30 }] as RoundView["requests"] }), 100)).toEqual(["approved"]);
   });
