@@ -1,0 +1,171 @@
+// Builds the phase 1 client once, and keeps the wallet and the rounds a screen
+// is looking at in small stores. No React here, so the hooks stay thin.
+import { Rpc } from "@blind-hat/chain";
+import {
+  type App,
+  type Config,
+  type CryptoJobs,
+  type Notice,
+  type Signer,
+  type SignerKind,
+  type Vault,
+  Backend,
+  Problem,
+  Reads,
+  Store,
+  adenaFrom,
+  adenaSigner,
+  connect,
+  keySigner,
+  loadSessionKey,
+  sessionState,
+  watch,
+} from "@blind-hat/client";
+import type { RoundView } from "@blind-hat/chain";
+
+export interface WalletState {
+  /**
+   * none: this browser has never connected a wallet;
+   * known: it has, but the wallet is not connected in this visit;
+   * connecting: waiting for the wallet;
+   * ready: calls can be signed.
+   */
+  status: "none" | "known" | "connecting" | "ready";
+  address: string | null;
+  kind: SignerKind | null;
+  signer: Signer | null;
+  /** The browser's own signing key, when it is registered and has allowance left. */
+  quick: Signer | null;
+}
+
+export interface Loaded<T> {
+  value: T | null;
+  error: Problem | null;
+  loading: boolean;
+}
+
+const empty = <T>(): Loaded<T> => ({ value: null, error: null, loading: true });
+
+export const asProblem = (e: unknown): Problem =>
+  e instanceof Problem ? e : new Problem("network", e instanceof Error ? e.message : "Something went wrong. Try again.");
+
+export class Services {
+  readonly cfg: Config;
+  readonly rpc: Rpc;
+  readonly backend: Backend | null;
+  readonly vault: Vault;
+  readonly reads: Reads;
+  readonly jobs: CryptoJobs;
+  readonly wallet: Store<WalletState>;
+  readonly notices = new Store<Loaded<Notice[]>>({ value: null, error: null, loading: false });
+  private readonly rounds = new Map<number, Store<Loaded<RoundView>>>();
+  private stopWatch: (() => void) | null = null;
+
+  constructor(cfg: Config, vault: Vault, jobs: CryptoJobs, known: { address: string; kind: SignerKind } | null) {
+    this.cfg = cfg;
+    this.rpc = new Rpc(cfg.rpc);
+    this.backend = cfg.backend ? new Backend(cfg.backend) : null;
+    this.vault = vault;
+    this.reads = new Reads(cfg, this.rpc, this.backend, vault);
+    this.jobs = jobs;
+    this.wallet = new Store<WalletState>({
+      status: known ? "known" : "none",
+      address: known?.address ?? null,
+      kind: known?.kind ?? null,
+      signer: null,
+      quick: null,
+    });
+  }
+
+  static knownKey = (chainId: string) => `bh1:wallet:${chainId}`;
+
+  /** The client's App for a flow. Throws Problem "wallet" until a wallet is connected. */
+  app(log?: (line: string) => void): App {
+    const w = this.wallet.get();
+    if (!w.signer) throw new Problem("wallet", "Connect a wallet first.");
+    return { cfg: this.cfg, reads: this.reads, backend: this.backend, vault: this.vault, jobs: this.jobs, wallet: w.signer, quick: w.quick, log };
+  }
+
+  /** Asks Adena for the wallet, and uses this browser's signing key when it has one. */
+  async connectAdena(): Promise<void> {
+    const client = adenaFrom((globalThis as { adena?: unknown }).adena);
+    if (!client) throw new Problem("wallet", "Adena is not installed in this browser.");
+    const before = this.wallet.get();
+    this.wallet.set({ ...before, status: "connecting" });
+    try {
+      const acc = await connect(client, this.cfg.chainId);
+      await this.useSigner(adenaSigner(client, this.rpc, this.cfg.chainId, acc.address));
+    } catch (e) {
+      this.wallet.set(before);
+      throw asProblem(e);
+    }
+  }
+
+  /** Signs as this signer from now on, and remembers its address for the next visit. */
+  async useSigner(signer: Signer): Promise<void> {
+    let quick: Signer | null = null;
+    const key = signer.kind === "adena" ? await loadSessionKey(this.vault, this.cfg.chainId, signer.address) : null;
+    if (key) {
+      const s = await sessionState(this.rpc, this.cfg.realm, signer.address, key).catch(() => null);
+      if (s?.state === "ready") quick = keySigner(this.rpc, this.cfg.chainId, key.secret, signer.address);
+    }
+    await this.vault.put(Services.knownKey(this.cfg.chainId), JSON.stringify({ address: signer.address, kind: signer.kind }));
+    this.wallet.set({ status: "ready", address: signer.address, kind: signer.kind, signer, quick });
+    void this.loadNotices();
+  }
+
+  /** Forgets the wallet in this browser. Round secrets stay in the vault. */
+  async forgetWallet(): Promise<void> {
+    await this.vault.delete(Services.knownKey(this.cfg.chainId));
+    this.wallet.set({ status: "none", address: null, kind: null, signer: null, quick: null });
+    this.notices.set({ value: null, error: null, loading: false });
+  }
+
+  /** The store for one round, loading it the first time it is asked for. */
+  round(id: number): Store<Loaded<RoundView>> {
+    let s = this.rounds.get(id);
+    if (!s) {
+      s = new Store(empty<RoundView>());
+      this.rounds.set(id, s);
+      void this.loadRound(id);
+      this.startWatch();
+    }
+    return s;
+  }
+
+  async loadRound(id: number): Promise<void> {
+    const s = this.rounds.get(id);
+    if (!s) return;
+    s.set((p) => ({ ...p, loading: true }));
+    try {
+      const value = await this.reads.round(id);
+      s.set({ value, error: null, loading: false });
+    } catch (e) {
+      s.set((p) => ({ value: p.value, error: asProblem(e), loading: false }));
+    }
+  }
+
+  async loadNotices(): Promise<void> {
+    const addr = this.wallet.get().address;
+    if (!addr) return;
+    this.notices.set((p) => ({ ...p, loading: true }));
+    try {
+      this.notices.set({ value: await this.reads.notifications(addr), error: null, loading: false });
+    } catch (e) {
+      this.notices.set((p) => ({ value: p.value, error: asProblem(e), loading: false }));
+    }
+  }
+
+  /** Follows the chain while any round is on screen; a round a block touched is read again. */
+  private startWatch(): void {
+    if (this.stopWatch) return;
+    this.stopWatch = watch(this.rpc, this.cfg.realm, {
+      every: 3000,
+      onRounds: (ids) => {
+        for (const id of ids) if (this.rounds.has(id)) void this.loadRound(id);
+        if (ids.length) void this.loadNotices();
+      },
+      onError: () => {},
+    });
+  }
+}

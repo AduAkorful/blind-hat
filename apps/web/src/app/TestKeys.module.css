@@ -1,0 +1,59 @@
+/* A developer's tool, deliberately plain and out of the way. */
+.dock {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 30;
+  max-width: calc(100vw - 24px);
+  font: 12px / 1.4 ui-monospace, monospace;
+  color: #ddd;
+}
+
+.toggle,
+.panel button {
+  padding: 6px 10px;
+  border: 1px solid #666;
+  border-radius: 3px;
+  background: #111;
+  color: #ddd;
+  font: inherit;
+}
+
+.panel {
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid #666;
+  background: #111;
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.note {
+  margin: 0 0 8px;
+  color: #aaa;
+}
+
+.list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.list code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.on code {
+  color: #fd5;
+}
