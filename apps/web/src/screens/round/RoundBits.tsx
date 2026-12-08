@@ -2,13 +2,15 @@
 // the eyebrow, so every screen names the round the same way.
 import type { RoundView } from "@blind-hat/chain";
 import { roundCalendar } from "@blind-hat/client";
-import { useRead, useServices } from "../../app/context.tsx";
+import { useRead, useServices, useWallet } from "../../app/context.tsx";
+import { navigate } from "../../app/route.tsx";
 import { hatEvent, memberOf } from "../../app/stage.ts";
 import { Button } from "../../ui/parts/Button.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Details, Notice, Panel } from "../../ui/parts/Panel.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
 import { DATE_LABELS } from "../../ui/words.ts";
+import { WalletCorner } from "../WalletCorner.tsx";
 import s from "./round.module.css";
 
 const DATE_KEYS = ["registerBy", "drawBy", "exchangeAt", "revealAt"] as const;
@@ -34,7 +36,7 @@ export function RoundDates({ round, label = "The dates", only }: { round: RoundV
   const keys = (only ?? DATE_KEYS).filter((k) => round[k] > 0);
   return (
     <Panel label={label}>
-      <Details rows={keys.map((k) => [DATE_LABELS[k], dateLine(round[k], { time: k === "revealAt" || k === "registerBy" })])} />
+      <Details rows={keys.map((k) => [DATE_LABELS[k], dateLine(round[k], { time: k !== "exchangeAt" })])} />
     </Panel>
   );
 }
@@ -91,7 +93,21 @@ export function HatNotice({ round, again }: { round: RoundView; again?: boolean 
   const names = e.absent.length ? e.absent.join(", ") : "Someone";
   return (
     <Notice title="The hat is being drawn again">
-      {`${names} didn't open in time, so the round goes on without them. Shuffle once more, then open again by ${dateLine(round.drawBy)}.`}
+      {`${names} didn't open in time, so the round goes on without them. Shuffle once more, then open again by ${dateLine(round.drawBy, { time: true })}.`}
     </Notice>
+  );
+}
+
+/** The top bar on a round's page: the wallet, and the way to the host room for a host who plays too. */
+export function RoundCorner({ round }: { round: RoundView }) {
+  const me = useWallet().address;
+  if (me !== round.host) return <WalletCorner />;
+  return (
+    <span className={s.corner}>
+      <Button kind="secondary" small onClick={() => navigate(`/r/${round.id}/host`)}>
+        Host room
+      </Button>
+      <WalletCorner />
+    </span>
   );
 }

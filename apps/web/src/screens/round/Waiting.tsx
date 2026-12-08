@@ -5,16 +5,14 @@ import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { DealtTable } from "../../ui/parts/DealtTable.tsx";
 import { Panel } from "../../ui/parts/Panel.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { WalletCorner } from "../WalletCorner.tsx";
-import { CalendarButton, HatNotice, RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
+import { CalendarButton, HatNotice, RoundCorner, RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
 import s from "./round.module.css";
 import type { RoundProps } from "./shared.ts";
 
 /**
- * The waiting room: the hat as place cards, each sealed once checked. The
- * host sees the same table until the host room arrives.
+ * The waiting room: the hat as place cards, each sealed once checked.
  */
-export function Waiting({ round, now, hosting }: RoundProps & { hosting?: boolean }) {
+export function Waiting({ round, now }: RoundProps) {
   const sv = useServices();
   const { host } = useHost(round);
   const me = useWallet().address;
@@ -22,14 +20,14 @@ export function Waiting({ round, now, hosting }: RoundProps & { hosting?: boolea
   const checks = useRead(`checks:${round.id}:${round.step}:${Math.floor(now / 30)}`, () => sv.reads.checks(round.id));
   const seats = seatsOf(round, me, now, checks.value, sv.cfg.timing.checkWindow);
   const inHat = activeOf(round).filter((m) => m.joinPos >= 0).length;
-  const lede = hosting
-    ? `You're hosting. Names close ${dateLine(round.registerBy, { time: true })}; the draw starts when you start it.`
-    : `Your card is in. The draw begins when ${host} starts it, after names close ${dateLine(round.registerBy, { time: true })}.`;
+  // The host may start before names close, so the date is when joining ends, not when the draw begins.
+  const closes = `${now > round.registerBy ? "Names closed" : "Names close"} ${dateLine(round.registerBy, { time: true })}.`;
+  const lede = me === round.host ? `Your card is in. Start the draw from the host room once everyone is in. ${closes}` : `Your card is in. The draw begins when ${host} starts it. ${closes}`;
 
   return (
     <Screen
       layout="wide"
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title={inHat === 1 ? "1 name in the hat" : `${inHat} names in the hat`}
       lede={lede}

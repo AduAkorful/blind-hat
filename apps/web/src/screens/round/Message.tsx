@@ -6,8 +6,7 @@ import { Button } from "../../ui/parts/Button.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
 import { Seal } from "../../ui/parts/Seal.tsx";
-import { WalletCorner } from "../WalletCorner.tsx";
-import { eyebrowOf, useHost } from "./RoundBits.tsx";
+import { RoundCorner, eyebrowOf, useHost } from "./RoundBits.tsx";
 import s from "./round.module.css";
 import type { RoundProps } from "./shared.ts";
 
@@ -21,7 +20,7 @@ export function Message({ round, stage }: RoundProps & { stage: Stage }) {
   const said = wordsFor(stage, { host, Host, me: me ? shortAddress(me) : "your wallet", started: round.startedAt !== 0, registerBy: dateLine(round.registerBy) });
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title={said.title}
       lede={said.lede}

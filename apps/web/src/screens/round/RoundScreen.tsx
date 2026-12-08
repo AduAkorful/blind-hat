@@ -15,6 +15,7 @@ import { AskToJoin, Invitation, Requested } from "./Invitation.tsx";
 import { Message } from "./Message.tsx";
 import type { RoundProps } from "./shared.ts";
 import { Waiting } from "./Waiting.tsx";
+import { HostRoom } from "../host/HostRoom.tsx";
 
 /** Stages that sign something, so they need the wallet connected in this visit. */
 const SIGNS: ReadonlySet<Stage["kind"]> = new Set(["join", "again", "mix", "open", "drawn", "asked-to-leave"]);
@@ -94,7 +95,7 @@ function Round({ round, link, refresh }: { round: RoundView; link: string | null
     case "waiting":
       return <Waiting {...props} />;
     case "host":
-      return <Waiting {...props} hosting />;
+      return <HostRoom {...props} />;
     case "asked-to-leave":
       return <AskedToLeave {...props} />;
     case "open":

@@ -6,6 +6,8 @@ import { Home } from "./screens/Home.tsx";
 import { Missing } from "./screens/Missing.tsx";
 import { Later } from "./screens/Later.tsx";
 import { RoundScreen } from "./screens/round/RoundScreen.tsx";
+import { HostScreen } from "./screens/host/HostRoom.tsx";
+import { NewHat } from "./screens/host/NewHat.tsx";
 
 // Both are left out of production builds: `import.meta.env.DEV` is false there,
 // so the bundler drops the branch and never emits the chunks.
@@ -19,6 +21,7 @@ const TITLES: Record<Route["name"], string> = {
   new: "Start a hat · Blind Hat",
   round: "Your hat · Blind Hat",
   check: "Check it yourself · Blind Hat",
+  host: "Host room · Blind Hat",
   me: "Your profile · Blind Hat",
   notices: "Notices · Blind Hat",
   parts: "Parts · Blind Hat",
@@ -31,6 +34,10 @@ function screenFor(r: Route) {
       return <Home />;
     case "round":
       return <RoundScreen id={r.id} link={r.link} />;
+    case "host":
+      return <HostScreen id={r.id} />;
+    case "new":
+      return <NewHat key={r.from ?? 0} from={r.from} />;
     case "parts":
       return Parts ? <Parts /> : <Missing path="/parts" />;
     case "missing":
@@ -43,7 +50,7 @@ function screenFor(r: Route) {
 export function App() {
   const route = useRoute();
   const first = useRef(true);
-  const key = route.name === "round" || route.name === "check" ? `${route.name}/${route.id}` : route.name;
+  const key = route.name === "round" || route.name === "check" || route.name === "host" ? `${route.name}/${route.id}` : route.name;
 
   useEffect(() => {
     document.title = TITLES[route.name];

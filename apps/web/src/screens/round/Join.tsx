@@ -11,8 +11,7 @@ import { Screen } from "../../ui/parts/Screen.tsx";
 import { Seal } from "../../ui/parts/Seal.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
 import { problemWords } from "../../ui/words.ts";
-import { WalletCorner } from "../WalletCorner.tsx";
-import { HatNotice, RoundDates, eyebrowOf } from "./RoundBits.tsx";
+import { HatNotice, RoundCorner, RoundDates, eyebrowOf } from "./RoundBits.tsx";
 import s from "./round.module.css";
 import type { RoundProps } from "./shared.ts";
 
@@ -52,7 +51,7 @@ function JoinSteps({ round, refresh, onRegistered, first }: RoundProps & { onReg
   if (step === "again")
     return (
       <Screen
-        corner={<WalletCorner />}
+        corner={<RoundCorner round={round} />}
         eyebrow={eyebrowOf(round)}
         title="Put your card in again"
         lede="Shuffle it back in. Your name and wish stay as they were."
@@ -74,7 +73,7 @@ function JoinSteps({ round, refresh, onRegistered, first }: RoundProps & { onReg
     const ok = name.trim() !== "" && fits(name, LIMITS.name) && fits(wish, LIMITS.wish);
     return (
       <Screen
-        corner={<WalletCorner />}
+        corner={<RoundCorner round={round} />}
         eyebrow={eyebrowOf(round)}
         title="How should the group know you?"
         lede="Your name goes on your place card. Your wish goes to whoever draws you."
@@ -125,7 +124,7 @@ function AllowSigning({ round, onDone }: { round: RoundProps["round"]; onDone: (
   };
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title="Let this browser sign for you"
       lede="Shuffling in and opening your card each need a signature. Allow this browser to sign Blind Hat steps, and Adena won't ask every time."
@@ -197,7 +196,7 @@ export function MixAgain({ round, refresh }: RoundProps) {
   if (job.state === "idle")
     return (
       <Screen
-        corner={<WalletCorner />}
+        corner={<RoundCorner round={round} />}
         eyebrow={eyebrowOf(round)}
         title="Shuffle in, then open once more"
         lede="The hat is being drawn again. Your card stays in; shuffle the hat once, and open your card when the draw begins."
@@ -232,7 +231,7 @@ function ShuffleView({
   const done = job.state === "done" ? (job.progress?.total ?? 80) : (job.progress?.done ?? 0);
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title={job.state === "failed" ? "Your card isn't in yet" : title}
       art={<ProofPips done={done} total={job.progress?.total ?? 80} label="Proving the shuffle is fair" />}
@@ -285,7 +284,7 @@ export function RecoveryCode({ round, code, onDone }: RoundProps & { code: strin
   };
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title="Save your recovery code"
       lede="Your card is in. If this browser forgets it, this code opens your card anywhere. Nobody else has it, not even Blind Hat."

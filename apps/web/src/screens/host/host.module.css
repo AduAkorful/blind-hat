@@ -1,0 +1,320 @@
+/* The host's screens: the new-hat form and the host room. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+  text-align: left;
+}
+
+.tight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--gap-xs);
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.small {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--dim);
+}
+
+/* Two fields side by side on wider screens. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--gap-l) var(--gap-xl);
+  align-items: end;
+}
+
+/* A choice of a few, as one row of pressed and unpressed buttons. */
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-s);
+}
+
+.segment {
+  min-height: var(--tap);
+  padding: 0 18px;
+  border: 1px solid var(--hair);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: 400 15px / 1 var(--sans);
+  cursor: pointer;
+  transition:
+    border-color var(--t-fast),
+    background var(--t-fast);
+}
+
+.segment[aria-checked="true"],
+.segment[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: rgb(212 175 106 / 14%);
+  color: var(--cream);
+}
+
+.segment:hover {
+  border-color: var(--line);
+}
+
+/* The theme picker: each look as a small ornament, "Surprise us" first. */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: var(--gap-s);
+}
+
+.theme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: 400 13px / 1.2 var(--sans);
+  cursor: pointer;
+  transition:
+    border-color var(--t-fast),
+    background var(--t-fast);
+}
+
+.theme[aria-checked="true"] {
+  border-color: var(--gold);
+  background: rgb(212 175 106 / 14%);
+  color: var(--cream);
+}
+
+.theme:hover {
+  border-color: var(--line);
+}
+
+.surprise {
+  width: 56px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line-soft);
+  border-radius: 999px 999px 4px 4px;
+  font: italic 500 34px / 1 var(--serif);
+  color: var(--gold);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-m);
+  min-height: var(--tap);
+  font-size: 15px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.switch input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+/* A number with − and + either side. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-m);
+}
+
+.count {
+  min-width: 2ch;
+  font: 400 28px / 1 var(--serif);
+  color: var(--cream);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepButton {
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cream);
+  font: 300 22px / 1 var(--sans);
+  cursor: pointer;
+}
+
+.stepButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.big {
+  margin: 4px 0 0;
+  font: 400 34px / 1.1 var(--serif);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mid {
+  margin: 0;
+  font: 400 22px / 1.2 var(--serif);
+  color: var(--cream);
+}
+
+.shares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: var(--gap-m);
+  margin: 0;
+}
+
+.shares dt {
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.shares dd {
+  margin: 4px 0 0;
+  font: 400 17px / 1.3 var(--serif);
+  color: var(--cream);
+}
+
+/* The invitation as guests will see it. */
+.invite {
+  width: min(100%, 240px);
+  margin: var(--gap-s) auto 0;
+  padding: 38px 16px 18px;
+  text-align: center;
+}
+
+.inviteBy {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.inviteTitle {
+  margin: 10px 0 0;
+  font: italic 400 22px / 1.15 var(--serif);
+  color: var(--cream);
+  overflow-wrap: anywhere;
+}
+
+/* Rows of people, links or requests, each with its action at the right. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-m);
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font: 400 18px / 1.25 var(--serif);
+  color: var(--cream);
+  overflow-wrap: anywhere;
+}
+
+.state {
+  font-size: var(--fs-small);
+  color: var(--dim);
+}
+
+.url {
+  font: 400 13px / 1.4 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: var(--gap-xs);
+}
+
+.message {
+  margin: 0;
+  font: italic 400 16px / 1.55 var(--serif);
+  color: var(--text);
+  white-space: pre-line;
+}
+
+.problem {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cream);
+}
+
+.problem::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 10px 2px 0;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--gap-l) var(--gap-xl);
+}
+
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}

@@ -10,8 +10,7 @@ import { Field } from "../../ui/parts/Field.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
 import { Seal } from "../../ui/parts/Seal.tsx";
 import { problemWords } from "../../ui/words.ts";
-import { WalletCorner } from "../WalletCorner.tsx";
-import { RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
+import { RoundCorner, RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
 import s from "./round.module.css";
 import type { RoundProps } from "./shared.ts";
 
@@ -23,7 +22,7 @@ export function OpenCard({ round, refresh }: RoundProps) {
   return (
     <Screen
       layout="split"
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title="The draw has begun"
       lede="Open your card once. When everyone has opened theirs, you'll see who you give to."
@@ -55,7 +54,7 @@ export function Opened({ round }: RoundProps) {
   const left = o.total - o.opened;
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title={left === 1 ? "Waiting for one card" : `Waiting for ${left} cards`}
       lede="Your card is open. Your person shows here once everyone has opened theirs."
@@ -104,7 +103,7 @@ export function Person({ round, words }: RoundProps) {
   if (!shown || job.state !== "done" || !who)
     return (
       <Screen
-        corner={<WalletCorner />}
+        corner={<RoundCorner round={round} />}
         eyebrow={eyebrowOf(round)}
         title="Your person is ready"
         lede="Break the seal to see who you give to. Only this browser can read it."
@@ -133,7 +132,7 @@ export function Person({ round, words }: RoundProps) {
   return (
     <Screen
       layout="split"
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       art={
         <ArchFrame className={s.card}>
@@ -175,7 +174,7 @@ export function Restore({ round, onRestored }: RoundProps & { onRestored: () => 
   };
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title="Open with your recovery code"
       lede="This browser doesn't have your card's key. Paste the code you saved when you shuffled in."
@@ -201,7 +200,7 @@ export function AskedToLeave({ round, refresh }: RoundProps) {
   const go = () => void job.run((p) => flows.leave(sv.app(), round.id, p)).then((tx) => tx && refresh());
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title={`${Host} took you off the list`}
       lede="Your card is still in the hat. One signature takes it out cleanly, so nobody has to shuffle in again."

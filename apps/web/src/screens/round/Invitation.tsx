@@ -12,8 +12,7 @@ import { Screen } from "../../ui/parts/Screen.tsx";
 import { Seal } from "../../ui/parts/Seal.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
 import { problemWords } from "../../ui/words.ts";
-import { WalletCorner } from "../WalletCorner.tsx";
-import { RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
+import { RoundCorner, RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
 import s from "./round.module.css";
 import type { RoundProps } from "./shared.ts";
 
@@ -25,13 +24,15 @@ export function Invitation({ round, onJoin, byLink }: RoundProps & { onJoin: () 
   const w = useWallet();
   const approved = round.invited.some((i) => i.addr === w.address && i.via === "link");
   const inHat = activeOf(round).filter((m) => m.joinPos >= 0).length;
+  // A host who put themselves in joins like anyone else; the draw keeps their person from them too.
+  const hosting = w.address === round.host;
   return (
     <Screen
       layout="split"
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
-      title={byLink ? `${Host} sent you a link` : approved ? `${Host} let you in` : `${Host} invited you`}
-      lede={`A draw nobody can peek at, not even ${host}. You will only ever see the one person you give to.`}
+      title={hosting ? "Your own card" : byLink ? `${Host} sent you a link` : approved ? `${Host} let you in` : `${Host} invited you`}
+      lede={hosting ? "You host this hat and play in it. Hosting shows you who is in, never who gives to whom: you will only see the one person you give to." : `A draw nobody can peek at, not even ${host}. You will only ever see the one person you give to.`}
       art={
         <ArchFrame closed className={s.card}>
           <Seal size={96} label="A sealed card" />
@@ -41,7 +42,7 @@ export function Invitation({ round, onJoin, byLink }: RoundProps & { onJoin: () 
       artFirst
       foot={
         <>
-          <Button onClick={onJoin}>{byLink ? "Ask to join" : "Join the draw"}</Button>
+          <Button onClick={onJoin}>{byLink ? "Ask to join" : hosting ? "Put my card in" : "Join the draw"}</Button>
           <Button kind="secondary" onClick={() => navigate("/practice")}>
             Try a practice round first
           </Button>
@@ -88,7 +89,7 @@ export function AskToJoin({ round, refresh, linkKey }: RoundProps & { linkKey: L
   };
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title="Ask to join"
       lede={`${Host} approves each person who joins by link. Give the name they know you by.`}
@@ -112,7 +113,7 @@ export function Requested({ round }: RoundProps) {
   const { host, Host } = useHost(round);
   return (
     <Screen
-      corner={<WalletCorner />}
+      corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       title="Request sent"
       lede={`${Host} will see your name. Once they approve you, come back to this page to shuffle your card in.`}
