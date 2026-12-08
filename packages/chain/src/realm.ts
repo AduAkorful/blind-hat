@@ -56,7 +56,6 @@ export interface MemberView {
   guess: string;
   card: number;
   keepsake: string;
-  keptYear: number;
   keptName: string;
   keptAt: number;
   claimed: boolean;
@@ -83,6 +82,12 @@ export interface RoundView {
   id: number;
   host: string;
   occasion: string;
+  /** The design id the round's keepsakes are drawn in. */
+  design: string;
+  /** The host's theme key; "" lets the round seed pick. */
+  theme: string;
+  /** The realm that draws the design. */
+  designPath: string;
   title: string;
   rules: string;
   registerBy: number;
@@ -133,6 +138,32 @@ export async function readRound(rpc: Rpc, pkg: string, id: number): Promise<Roun
     throw e;
   }
   return JSON.parse(s) as RoundView;
+}
+
+/** Occasions, designs and awards, as `Render("api/designs")` gives them. */
+export interface DesignsView {
+  occasions: { key: string; label: string; default: string }[];
+  designs: { id: string; path: string; kind: "keepsake" | "award"; occasions: string[]; from: number; until: number; retired: boolean }[];
+  awards: { key: string; label: string; design: string; granter: string }[];
+}
+
+/** A wallet as `Render("api/wallet/<address>")` gives it. */
+export interface WalletView {
+  addr: string;
+  nickname: string;
+  wishlist: string;
+  facts: Record<string, number>;
+  awards: { key: string; label: string; token: string; designPath: string; name: string; at: number }[];
+  /** Launch awards the wallet's record lets it claim now. */
+  claimable: string[];
+}
+
+export async function readDesigns(rpc: Rpc, pkg: string): Promise<DesignsView> {
+  return JSON.parse(await rpc.qrender(pkg, "api/designs")) as DesignsView;
+}
+
+export async function readWallet(rpc: Rpc, pkg: string, addr: string): Promise<WalletView> {
+  return JSON.parse(await rpc.qrender(pkg, `api/wallet/${addr}`)) as WalletView;
 }
 
 /** The members still in the round, in registration order. */
