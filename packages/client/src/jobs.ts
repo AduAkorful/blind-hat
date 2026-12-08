@@ -4,6 +4,7 @@
 // same object in a worker.
 import {
   type Context,
+  MIX_ROUNDS,
   type RoundRef,
   decodeHat,
   decodePieces,
@@ -42,6 +43,9 @@ export interface JobRef {
 export interface Progress {
   /** A short line for the waiting-time show, such as "Mixing the hat". */
   step: string;
+  /** While the mix is proved: how many of `total` trial mixes are done. */
+  done?: number;
+  total?: number;
 }
 
 export type OnProgress = (p: Progress) => void;
@@ -71,16 +75,18 @@ export interface CryptoJobs {
 const ctxOf = (c: JobContext): Context => ({ ...c, round: BigInt(c.round) });
 const refOf = (r: JobRef): RoundRef => ({ chainId: r.chainId, realm: r.realm, round: BigInt(r.round) });
 
+const rounds = (onProgress: OnProgress | undefined, step: string) => (onProgress ? (done: number) => onProgress({ step, done, total: MIX_ROUNDS }) : undefined);
+
 export const inlineJobs: CryptoJobs = {
   async join(ctx, hat, secret, onProgress) {
-    onProgress?.({ step: "Locking every card, adding yours and mixing the hat" });
-    const r = join(ctxOf(ctx), decodeHat(hat), ctx.caller, secretsOf(secret));
+    onProgress?.({ step: "Locking every card and adding yours", done: 0, total: MIX_ROUNDS });
+    const r = join(ctxOf(ctx), decodeHat(hat), ctx.caller, secretsOf(secret), undefined, rounds(onProgress, "Mixing the hat and proving it"));
     return { hat: encodeHat(r.hat), proof: encodeJoinProof(r.proof) };
   },
   async mix(ctx, hat, onProgress) {
-    onProgress?.({ step: "Mixing the hat and proving it" });
+    onProgress?.({ step: "Mixing the hat and proving it", done: 0, total: MIX_ROUNDS });
     const before = decodeHat(hat);
-    const r = mixAgain(ctxOf(ctx), before);
+    const r = mixAgain(ctxOf(ctx), before, undefined, rounds(onProgress, "Mixing the hat and proving it"));
     return { hat: encodeHat(r.hat), proof: encodeMixCall(r.proof, r.hat.cards.length) };
   },
   async leave(ctx, hat, secret, onProgress) {
