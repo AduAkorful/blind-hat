@@ -41,5 +41,5 @@ jobs:
           npm run vectors -w @blind-hat/crypto
           npm run vectors -w @blind-hat/ornament
           npm run fixtures -w @blind-hat/chain
-          git diff --exit-code realms/lib/bhcrypto/vectors_test.gno realms/lib/ornament/vectors_test.gno realms/editions/y2026/vectors_test.gno realms/blindhat/fixtures_test.gno
+          git diff --exit-code realms/lib/bhcrypto/vectors_test.gno realms/lib/ornament/vectors_test.gno realms/designs/secretsanta2026/vectors_test.gno realms/designs/awards2026/vectors_test.gno realms/designs/birthday2026/vectors_test.gno realms/blindhat/fixtures_test.gno
       - run: npm run build
