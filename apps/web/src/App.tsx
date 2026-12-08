@@ -1,8 +1,69 @@
+import { type ComponentType, Suspense, lazy, useEffect, useRef } from "react";
+import { useRoute } from "./app/route.tsx";
+import type { Route } from "./app/routes.ts";
+import { Toasts } from "./ui/parts/Toast.tsx";
+import { Home } from "./screens/Home.tsx";
+import { Missing } from "./screens/Missing.tsx";
+import { Later } from "./screens/Later.tsx";
+import { RoundScreen } from "./screens/Round.tsx";
+
+// Both are left out of production builds: `import.meta.env.DEV` is false there,
+// so the bundler drops the branch and never emits the chunks.
+const Parts: ComponentType | null = import.meta.env.DEV ? lazy(() => import("./screens/Parts.tsx")) : null;
+const TestKeys: ComponentType | null =
+  import.meta.env.DEV && import.meta.env.VITE_TEST_KEYS === "1" ? lazy(() => import("./app/TestKeys.tsx")) : null;
+
+const TITLES: Record<Route["name"], string> = {
+  home: "Blind Hat",
+  practice: "Practice round · Blind Hat",
+  new: "Start a hat · Blind Hat",
+  round: "Your hat · Blind Hat",
+  check: "Check it yourself · Blind Hat",
+  me: "Your profile · Blind Hat",
+  notices: "Notices · Blind Hat",
+  parts: "Parts · Blind Hat",
+  missing: "Not found · Blind Hat",
+};
+
+function screenFor(r: Route) {
+  switch (r.name) {
+    case "home":
+      return <Home />;
+    case "round":
+      return <RoundScreen id={r.id} link={r.link} />;
+    case "parts":
+      return Parts ? <Parts /> : <Missing path="/parts" />;
+    case "missing":
+      return <Missing path={r.path} />;
+    default:
+      return <Later route={r} />;
+  }
+}
+
 export function App() {
+  const route = useRoute();
+  const first = useRef(true);
+  const key = route.name === "round" || route.name === "check" ? `${route.name}/${route.id}` : route.name;
+
+  useEffect(() => {
+    document.title = TITLES[route.name];
+    // After moving inside the app, start a screen reader at the new screen, not the old focus.
+    if (first.current) first.current = false;
+    else document.getElementById("main")?.focus({ preventScroll: true });
+  }, [key, route.name]);
+
   return (
-    <main>
-      <h1>Blind Hat</h1>
-      <p>Gift draws nobody can peek at.</p>
-    </main>
+    <>
+      <a className="skip" href="#main">
+        Skip to the page
+      </a>
+      <Suspense fallback={null}>{screenFor(route)}</Suspense>
+      <Toasts />
+      {TestKeys ? (
+        <Suspense fallback={null}>
+          <TestKeys />
+        </Suspense>
+      ) : null}
+    </>
   );
 }
