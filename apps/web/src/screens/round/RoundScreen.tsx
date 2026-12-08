@@ -12,6 +12,7 @@ import { Connect } from "./Connect.tsx";
 import { AskedToLeave, OpenCard, Opened, Person, Restore } from "./Draw.tsx";
 import { Again, Join, MixAgain, RecoveryCode } from "./Join.tsx";
 import { AskToJoin, Invitation, Requested } from "./Invitation.tsx";
+import { Guess, Keep, Night, RevealCard } from "./Exchange.tsx";
 import { Message } from "./Message.tsx";
 import type { RoundProps } from "./shared.ts";
 import { Waiting } from "./Waiting.tsx";
@@ -21,6 +22,8 @@ import { HostRoom } from "../host/HostRoom.tsx";
 const SIGNS: ReadonlySet<Stage["kind"]> = new Set(["join", "again", "mix", "open", "drawn", "asked-to-leave"]);
 /** Stages that need this browser to hold the round's secrets. */
 const SECRET: ReadonlySet<Stage["kind"]> = new Set(["mix", "open", "drawn", "asked-to-leave"]);
+/** After the draw, only reading your person and revealing your card use the secret; guessing, keeping and reveal night's results do not. */
+const needsSecret = (st: Stage): boolean => SECRET.has(st.kind) && !(st.kind === "drawn" && (st.phase === "guess" || st.phase === "keep" || st.phase === "night"));
 
 /** `/r/<id>`: whichever screen the round's state and this wallet call for. */
 export function RoundScreen({ id, link }: { id: number; link: string | null }) {
@@ -68,7 +71,7 @@ function Round({ round, link, refresh }: { round: RoundView; link: string | null
 
   const stage = stageOf({ round, me: w.address, link: linkHex, now });
   const ready = w.status === "ready";
-  const holds = useRead(ready && SECRET.has(stage.kind) ? `holds:${w.address}:${round.id}:${round.step}:${round.redraws}` : null, () =>
+  const holds = useRead(ready && needsSecret(stage) ? `holds:${w.address}:${round.id}:${round.step}:${round.redraws}` : null, () =>
     flows.holdsSecrets(sv.app(), round),
   );
 
@@ -79,7 +82,7 @@ function Round({ round, link, refresh }: { round: RoundView; link: string | null
   const newcomer = stage.kind === "invitation" || stage.kind === "ask" || stage.kind === "join";
   if (newcomer && !joining) return <Invitation {...props} byLink={stage.kind === "ask"} onJoin={() => setJoining(true)} />;
   if (!ready && (joining || SIGNS.has(stage.kind))) return <Connect {...props} onBack={newcomer ? () => setJoining(false) : undefined} />;
-  if (SECRET.has(stage.kind) && holds.value === false) return <Restore {...props} onRestored={holds.again} />;
+  if (needsSecret(stage) && holds.value === false) return <Restore {...props} onRestored={holds.again} />;
 
   switch (stage.kind) {
     case "ask":
@@ -103,7 +106,18 @@ function Round({ round, link, refresh }: { round: RoundView; link: string | null
     case "opened":
       return <Opened {...props} />;
     case "drawn":
-      return <Person {...props} />;
+      switch (stage.phase) {
+        case "person":
+          return <Person {...props} />;
+        case "guess":
+          return <Guess {...props} />;
+        case "keep":
+          return <Keep {...props} />;
+        case "reveal":
+          return <RevealCard {...props} />;
+        case "night":
+          return <Night {...props} />;
+      }
     default:
       return <Message {...props} stage={stage} />;
   }

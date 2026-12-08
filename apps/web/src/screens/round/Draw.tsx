@@ -80,7 +80,7 @@ export function Opened({ round }: RoundProps) {
 }
 
 /** Everyone opened: the sealed card that breaks open to the person this member gives to. */
-export function Person({ round, words }: RoundProps) {
+export function Person({ round, words, onBack }: RoundProps & { onBack?: () => void }) {
   const sv = useServices();
   const job = useJob<Recipient | null>();
   const [broken, setBroken] = useState(false);
@@ -143,12 +143,13 @@ export function Person({ round, words }: RoundProps) {
       }
       artFirst
       title={<span className="visually-hidden">You give to {who.name}</span>}
+      foot={onBack ? <Button kind="secondary" onClick={onBack}>Back</Button> : undefined}
     >
       <div className={s.stack}>
         <Panel label="Their wish">{who.wish ? <p className={s.wish}>{who.wish}</p> : <p className={s.rules}>No wish this time. Surprise them.</p>}</Panel>
         <RoundDates round={round} only={["exchangeAt", "revealAt"]} />
         <RoundRules round={round} />
-        <Small>On {until}, you can guess who your {words.giver} was.</Small>
+        <Small>{round.revealAt > 0 ? `From exchange day until reveal night, you can guess who your ${words.giver} was.` : "On exchange day, you can keep an ornament from this round."}</Small>
       </div>
     </Screen>
   );

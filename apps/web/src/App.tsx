@@ -7,6 +7,7 @@ import { Missing } from "./screens/Missing.tsx";
 import { Later } from "./screens/Later.tsx";
 import { RoundScreen } from "./screens/round/RoundScreen.tsx";
 import { HostScreen } from "./screens/host/HostRoom.tsx";
+import { KeepsakeScreen } from "./screens/round/Keepsake.tsx";
 import { NewHat } from "./screens/host/NewHat.tsx";
 
 // Both are left out of production builds: `import.meta.env.DEV` is false there,
@@ -22,6 +23,7 @@ const TITLES: Record<Route["name"], string> = {
   round: "Your hat · Blind Hat",
   check: "Check it yourself · Blind Hat",
   host: "Host room · Blind Hat",
+  ornament: "Your ornament · Blind Hat",
   me: "Your profile · Blind Hat",
   notices: "Notices · Blind Hat",
   parts: "Parts · Blind Hat",
@@ -36,6 +38,8 @@ function screenFor(r: Route) {
       return <RoundScreen id={r.id} link={r.link} />;
     case "host":
       return <HostScreen id={r.id} />;
+    case "ornament":
+      return <KeepsakeScreen id={r.id} />;
     case "new":
       return <NewHat key={r.from ?? 0} from={r.from} />;
     case "parts":
@@ -50,7 +54,7 @@ function screenFor(r: Route) {
 export function App() {
   const route = useRoute();
   const first = useRef(true);
-  const key = route.name === "round" || route.name === "check" || route.name === "host" ? `${route.name}/${route.id}` : route.name;
+  const key = route.name === "round" || route.name === "check" || route.name === "host" || route.name === "ornament" ? `${route.name}/${route.id}` : route.name;
 
   useEffect(() => {
     document.title = TITLES[route.name];

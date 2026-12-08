@@ -146,3 +146,90 @@
   align-items: center;
   gap: var(--gap-xs);
 }
+
+/* The guess: a face per member, picked like a place card, never an address. */
+.faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 14px 10px;
+}
+
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 10px 4px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease);
+}
+
+.face:hover {
+  border-color: var(--hair);
+}
+
+.faceCard {
+  width: 52px;
+  height: 68px;
+  border-radius: 999px 999px 3px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cream);
+  color: var(--ox-1);
+  font: italic 500 24px / 1 var(--serif);
+  box-shadow: 0 8px 16px rgb(0 0 0 / 35%);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+.faceName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: italic 400 16px / 1.25 var(--serif);
+}
+
+.face[aria-pressed="true"] .faceCard {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 5px var(--ox-1),
+    0 0 0 6px var(--gold),
+    0 8px 16px rgb(0 0 0 / 35%);
+}
+
+.face[aria-pressed="true"] .faceName {
+  color: var(--gold);
+}
+
+/* Reveal night's charms, as the gold labels the keepsake carries. */
+.charms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-s);
+}
+
+.charms li {
+  padding: 8px 14px;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: var(--fs-eyebrow);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.ornamentSide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-m);
+}
