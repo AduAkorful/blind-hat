@@ -158,83 +158,110 @@ func Metadata(kind, tid, self string, art Art, in ornament.Input) string {
 }
 
 // JSON writes JSON by hand; first tracks whether a comma is due.
+//
+// Gas shapes it. Gno's append grows a full slice to exactly the length asked
+// for, so strings.Builder copies the whole document on every write: a 75 KB
+// round written byte by byte cost 12 billion gas. JSON keeps its own buffer and
+// doubles it. A call into the buffer costs about as much as copying a hundred
+// bytes, so each field is joined into one string and written once.
+//
+// Keys are the caller's own constants and are not escaped.
 type JSON struct {
-	buf   strings.Builder
+	buf   []byte
 	first bool
 }
 
 // NewJSON starts an empty document.
 func NewJSON() *JSON { return &JSON{first: true} }
 
-func (j *JSON) item() {
-	if !j.first {
-		j.buf.WriteByte(',')
+// write appends s as it is.
+func (j *JSON) write(s string) {
+	if len(j.buf)+len(s) > cap(j.buf) {
+		grown := make([]byte, len(j.buf), 2*cap(j.buf)+len(s)+1024)
+		copy(grown, j.buf)
+		j.buf = grown
 	}
-	j.first = false
+	j.buf = append(j.buf, s...)
+}
+
+// sep is the comma due before the next value, if any.
+func (j *JSON) sep() string {
+	if j.first {
+		j.first = false
+		return ""
+	}
+	return ","
 }
 
 // Open starts an object or array.
 func (j *JSON) Open(c byte) {
-	j.item()
-	j.buf.WriteByte(c)
+	j.write(j.sep() + string(c))
 	j.first = true
 }
 
 // Close ends an object or array.
 func (j *JSON) Close(c byte) {
-	j.buf.WriteByte(c)
+	j.write(string(c))
 	j.first = false
 }
 
-// Key writes an object key; the value follows.
+// Key writes an object key; an object or array follows.
 func (j *JSON) Key(k string) {
-	j.item()
-	j.Str(k)
-	j.buf.WriteByte(':')
+	j.write(j.sep() + `"` + k + `":`)
 	j.first = true
 }
 
 // S writes a string field.
-func (j *JSON) S(k, v string) { j.Key(k); j.item(); j.Str(v) }
+func (j *JSON) S(k, v string) { j.write(j.sep() + `"` + k + `":` + Quote(v)) }
+
+// Plain writes a string field that needs no escaping, such as hex, base64 or
+// a checked address, without looking at each byte.
+func (j *JSON) Plain(k, v string) { j.write(j.sep() + `"` + k + `":"` + v + `"`) }
 
 // I writes a number field.
-func (j *JSON) I(k string, v int64) {
-	j.Key(k)
-	j.item()
-	j.buf.WriteString(strconv.FormatInt(v, 10))
-}
+func (j *JSON) I(k string, v int64) { j.write(j.sep() + `"` + k + `":` + strconv.FormatInt(v, 10)) }
+
+// U writes an unsigned number field.
+func (j *JSON) U(k string, v uint64) { j.write(j.sep() + `"` + k + `":` + strconv.FormatUint(v, 10)) }
 
 // B writes a true or false field.
-func (j *JSON) B(k string, v bool) {
-	j.Key(k)
-	j.item()
-	j.buf.WriteString(strconv.FormatBool(v))
-}
+func (j *JSON) B(k string, v bool) { j.write(j.sep() + `"` + k + `":` + strconv.FormatBool(v)) }
 
 // Item writes a string in an array.
-func (j *JSON) Item(s string) { j.item(); j.Str(s) }
+func (j *JSON) Item(s string) { j.write(j.sep() + Quote(s)) }
 
-// Str writes a JSON string. Only quotes, backslashes and control characters
-// need escaping in valid UTF-8.
-func (j *JSON) Str(s string) {
+// String is the document so far.
+func (j *JSON) String() string { return string(j.buf) }
+
+// Quote is s as a JSON string. Only quotes, backslashes and control characters
+// need escaping in valid UTF-8; text without them is returned in one piece.
+func Quote(s string) string {
+	i := 0
+	for i < len(s) && s[i] != '"' && s[i] != '\\' && s[i] >= 0x20 {
+		i++
+	}
+	if i == len(s) {
+		return `"` + s + `"`
+	}
 	const hexDigits = "0123456789abcdef"
-	j.buf.WriteByte('"')
-	for i := 0; i < len(s); i++ {
+	out := make([]byte, 0, len(s)+len(s)/4+8)
+	out = append(out, '"')
+	out = append(out, s[:i]...)
+	for ; i < len(s); i++ {
 		c := s[i]
 		switch {
 		case c == '"' || c == '\\':
-			j.buf.WriteByte('\\')
-			j.buf.WriteByte(c)
+			out = append(out, '\\', c)
 		case c < 0x20:
-			j.buf.WriteString(`\u00`)
-			j.buf.WriteByte(hexDigits[c>>4])
-			j.buf.WriteByte(hexDigits[c&15])
+			out = append(out, '\\', 'u', '0', '0', hexDigits[c>>4], hexDigits[c&15])
 		default:
-			j.buf.WriteByte(c)
+			out = append(out, c)
+		}
+		if len(out)+6 > cap(out) {
+			grown := make([]byte, len(out), 2*cap(out))
+			copy(grown, out)
+			out = grown
 		}
 	}
-	j.buf.WriteByte('"')
+	return string(append(out, '"'))
 }
-
-// String is the document so far.
-func (j *JSON) String() string { return j.buf.String() }

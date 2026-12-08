@@ -211,134 +211,133 @@ func phase(r *round) string {
 }
 
 func roundJSON(r *round) string {
-	j := &jsonw{first: true}
-	j.open('{')
-	j.u("id", r.ID)
-	j.s("host", r.Host.String())
-	j.s("occasion", r.Occasion)
-	j.s("design", r.Design)
-	j.s("theme", r.Theme)
-	j.s("designPath", designPath(r.Design))
-	j.s("title", r.Title)
-	j.s("rules", r.Rules)
-	j.i("registerBy", r.RegisterBy)
-	j.i("drawBy", r.DrawBy)
-	j.i("exchangeAt", r.ExchangeAt)
-	j.i("revealAt", r.RevealAt)
-	j.i("starter", r.Starter)
-	j.s("referrer", r.Referrer.String())
-	j.i("createdAt", r.CreatedAt)
-	j.b("cancelled", r.Cancelled)
-	j.i("gasPot", r.GasPot)
-	j.i("relayFee", relayFee)
-	j.i("detectivePot", r.DetectivePot)
-	j.i("startedAt", r.StartedAt)
-	j.s("roundSeed", hex.EncodeToString([]byte(r.RoundSeed)))
-	j.b("refunded", r.Refunded)
-	j.s("phase", phase(r))
-	j.u("step", uint64(r.step))
-	j.u("redraws", uint64(r.redraws))
-	j.i("mixFrom", int64(r.mixFrom))
-	j.b("waiting", r.waiting)
-	j.s("want", hex.EncodeToString([]byte(r.want)))
-	j.i("lastChange", r.lastChange)
-	j.s("hatHash", hex.EncodeToString([]byte(r.hatHash)))
-	j.s("hat", base64.StdEncoding.EncodeToString(r.hat))
+	j := design.NewJSON()
+	j.Open('{')
+	j.U("id", r.ID)
+	j.Plain("host", r.Host.String())
+	j.S("occasion", r.Occasion)
+	j.S("design", r.Design)
+	j.S("theme", r.Theme)
+	j.S("designPath", designPath(r.Design))
+	j.S("title", r.Title)
+	j.S("rules", r.Rules)
+	j.I("registerBy", r.RegisterBy)
+	j.I("drawBy", r.DrawBy)
+	j.I("exchangeAt", r.ExchangeAt)
+	j.I("revealAt", r.RevealAt)
+	j.I("starter", r.Starter)
+	j.Plain("referrer", r.Referrer.String())
+	j.I("createdAt", r.CreatedAt)
+	j.B("cancelled", r.Cancelled)
+	j.I("gasPot", r.GasPot)
+	j.I("relayFee", relayFee)
+	j.I("detectivePot", r.DetectivePot)
+	j.I("startedAt", r.StartedAt)
+	j.Plain("roundSeed", hex.EncodeToString([]byte(r.RoundSeed)))
+	j.B("refunded", r.Refunded)
+	j.S("phase", phase(r))
+	j.U("step", uint64(r.step))
+	j.U("redraws", uint64(r.redraws))
+	j.I("mixFrom", int64(r.mixFrom))
+	j.B("waiting", r.waiting)
+	j.Plain("want", hex.EncodeToString([]byte(r.want)))
+	j.I("lastChange", r.lastChange)
+	j.Plain("hatHash", hex.EncodeToString([]byte(r.hatHash)))
+	j.Plain("hat", base64.StdEncoding.EncodeToString(r.hat))
 
-	j.key("invited")
-	j.open('[')
+	j.Key("invited")
+	j.Open('[')
 	for k, v := range r.invited {
-		j.open('{')
-		j.s("addr", k)
-		j.s("via", v)
-		j.close('}')
+		j.Open('{')
+		j.S("addr", k)
+		j.S("via", v)
+		j.Close('}')
 	}
-	j.close(']')
+	j.Close(']')
 
-	j.key("links")
-	j.open('[')
+	j.Key("links")
+	j.Open('[')
 	for k, v := range r.links {
-		j.open('{')
-		j.s("key", hex.EncodeToString([]byte(k)))
-		j.s("state", v)
-		j.close('}')
+		j.Open('{')
+		j.Plain("key", hex.EncodeToString([]byte(k)))
+		j.S("state", v)
+		j.Close('}')
 	}
-	j.close(']')
+	j.Close(']')
 
-	j.key("requests")
-	j.open('[')
+	j.Key("requests")
+	j.Open('[')
 	for k := range r.requests {
 		q := r.request(address(k))
-		j.open('{')
-		j.s("addr", q.Addr.String())
-		j.s("name", q.Name)
-		j.s("link", hex.EncodeToString([]byte(q.Link)))
-		j.s("status", q.Status)
-		j.s("relayer", q.Relayer.String())
-		j.i("at", q.At)
-		j.close('}')
+		j.Open('{')
+		j.Plain("addr", q.Addr.String())
+		j.S("name", q.Name)
+		j.Plain("link", hex.EncodeToString([]byte(q.Link)))
+		j.S("status", q.Status)
+		j.Plain("relayer", q.Relayer.String())
+		j.I("at", q.At)
+		j.Close('}')
 	}
-	j.close(']')
+	j.Close(']')
 
-	j.key("members")
-	j.open('[')
+	j.Key("members")
+	j.Open('[')
 	for _, m := range r.all() {
-		j.open('{')
-		j.s("addr", m.Addr.String())
-		j.s("name", m.Name)
-		j.s("wish", m.Wish)
-		j.s("x", hex.EncodeToString([]byte(m.X)))
-		j.s("y", hex.EncodeToString([]byte(m.Y)))
-		j.s("saltHash", hex.EncodeToString([]byte(m.SaltHash)))
-		j.s("salt", hex.EncodeToString([]byte(m.Salt)))
-		j.i("joinPos", int64(m.joinPos))
-		j.i("mixPos", int64(m.mixPos))
-		j.b("done", m.Out == "" && r.done(m))
-		j.b("owesMix", m.Out == "" && r.owesMix(m))
-		j.s("out", m.Out)
-		j.b("asked", m.Asked)
-		j.b("opened", m.Opened)
-		j.s("pieces", hex.EncodeToString([]byte(m.Pieces)))
-		j.i("openHeight", m.OpenedAt)
-		j.s("guess", m.Guess.String())
-		j.i("card", int64(m.Card))
-		j.s("keepsake", m.Keepsake)
-		j.s("keptName", m.KeptName)
-		j.i("keptAt", m.KeptAt)
-		j.b("claimed", m.Claimed)
-		j.close('}')
+		j.Open('{')
+		j.Plain("addr", m.Addr.String())
+		j.S("name", m.Name)
+		j.S("wish", m.Wish)
+		j.Plain("x", hex.EncodeToString([]byte(m.X)))
+		j.Plain("y", hex.EncodeToString([]byte(m.Y)))
+		j.Plain("saltHash", hex.EncodeToString([]byte(m.SaltHash)))
+		j.Plain("salt", hex.EncodeToString([]byte(m.Salt)))
+		j.I("joinPos", int64(m.joinPos))
+		j.I("mixPos", int64(m.mixPos))
+		j.B("done", m.Out == "" && r.done(m))
+		j.B("owesMix", m.Out == "" && r.owesMix(m))
+		j.S("out", m.Out)
+		j.B("asked", m.Asked)
+		j.B("opened", m.Opened)
+		j.Plain("pieces", hex.EncodeToString([]byte(m.Pieces)))
+		j.I("openHeight", m.OpenedAt)
+		j.Plain("guess", m.Guess.String())
+		j.I("card", int64(m.Card))
+		j.S("keepsake", m.Keepsake)
+		j.S("keptName", m.KeptName)
+		j.I("keptAt", m.KeptAt)
+		j.B("claimed", m.Claimed)
+		j.Close('}')
 	}
-	j.close(']')
+	j.Close(']')
 
-	j.key("live")
+	j.Key("live")
 	changesJSON(j, r.liveChanges())
-	j.key("history")
+	j.Key("history")
 	changesJSON(j, r.historyChanges())
 
-	j.key("flags")
-	j.open('[')
+	j.Key("flags")
+	j.Open('[')
 	for i := range r.flags {
 		f := r.flagAt(i)
-		j.open('{')
-		j.s("by", f.By.String())
-		j.s("offender", f.Offender.String())
-		j.s("part", f.Part)
-		j.i("time", f.Time)
-		j.close('}')
+		j.Open('{')
+		j.Plain("by", f.By.String())
+		j.Plain("offender", f.Offender.String())
+		j.S("part", f.Part)
+		j.I("time", f.Time)
+		j.Close('}')
 	}
-	j.close(']')
+	j.Close(']')
 
-	j.key("winners")
-	j.open('[')
+	j.Key("winners")
+	j.Open('[')
 	for _, w := range r.winners {
-		j.item()
-		j.str(w.String())
+		j.Item(w.String())
 	}
-	j.close(']')
-	j.b("prizeFixed", r.prizeFixed)
-	j.i("share", r.share)
-	j.close('}')
-	return j.buf.String()
+	j.Close(']')
+	j.B("prizeFixed", r.prizeFixed)
+	j.I("share", r.share)
+	j.Close('}')
+	return j.String()
 }
 
 // walletJSON is a wallet's profile, facts and awards, with the launch awards
@@ -348,120 +347,57 @@ func walletJSON(who address) string {
 		panic("Not a wallet address.")
 	}
 	p := profileOf(who)
-	j := &jsonw{first: true}
-	j.open('{')
-	j.s("addr", who.String())
-	j.s("nickname", p.Nickname)
-	j.s("wishlist", p.Wishlist)
-	j.key("facts")
-	j.open('{')
+	j := design.NewJSON()
+	j.Open('{')
+	j.Plain("addr", who.String())
+	j.S("nickname", p.Nickname)
+	j.S("wishlist", p.Wishlist)
+	j.Key("facts")
+	j.Open('{')
 	for _, f := range Facts(who) {
-		j.i(f.Key, int64(f.Value))
+		j.I(f.Key, int64(f.Value))
 	}
-	j.close('}')
-	j.key("awards")
-	j.open('[')
+	j.Close('}')
+	j.Key("awards")
+	j.Open('[')
 	for _, h := range heldBy(who) {
 		a, _ := awardKindOf(h.Key)
-		j.open('{')
-		j.s("key", h.Key)
-		j.s("label", a.Label)
-		j.s("token", awardID(who, h.Key))
-		j.s("designPath", designPath(a.Design))
-		j.s("name", h.Name)
-		j.i("at", h.At)
-		j.close('}')
+		j.Open('{')
+		j.S("key", h.Key)
+		j.S("label", a.Label)
+		j.S("token", awardID(who, h.Key))
+		j.S("designPath", designPath(a.Design))
+		j.S("name", h.Name)
+		j.I("at", h.At)
+		j.Close('}')
 	}
-	j.close(']')
-	j.key("claimable")
-	j.open('[')
+	j.Close(']')
+	j.Key("claimable")
+	j.Open('[')
 	for _, k := range claimable(who) {
-		j.item()
-		j.str(k)
+		j.Item(k)
 	}
-	j.close(']')
-	j.close('}')
-	return j.buf.String()
+	j.Close(']')
+	j.Close('}')
+	return j.String()
 }
 
-func changesJSON(j *jsonw, cs []*change) {
-	j.open('[')
+func changesJSON(j *design.JSON, cs []*change) {
+	j.Open('[')
 	for _, c := range cs {
-		j.open('{')
-		j.u("step", uint64(c.Step))
-		j.u("redraws", uint64(c.Redraws))
-		j.s("kind", c.Kind)
-		j.s("who", c.Who.String())
-		j.s("before", hex.EncodeToString([]byte(c.Before)))
-		j.s("after", hex.EncodeToString([]byte(c.After)))
-		j.s("proof", hex.EncodeToString([]byte(c.Proof)))
-		j.i("height", c.Height)
-		j.i("time", c.Time)
-		j.close('}')
+		j.Open('{')
+		j.U("step", uint64(c.Step))
+		j.U("redraws", uint64(c.Redraws))
+		j.S("kind", c.Kind)
+		j.Plain("who", c.Who.String())
+		j.Plain("before", hex.EncodeToString([]byte(c.Before)))
+		j.Plain("after", hex.EncodeToString([]byte(c.After)))
+		j.Plain("proof", hex.EncodeToString([]byte(c.Proof)))
+		j.I("height", c.Height)
+		j.I("time", c.Time)
+		j.Close('}')
 	}
-	j.close(']')
-}
-
-// jsonw writes JSON by hand; first tracks whether a comma is due.
-type jsonw struct {
-	buf   strings.Builder
-	first bool
-}
-
-func (j *jsonw) item() {
-	if !j.first {
-		j.buf.WriteByte(',')
-	}
-	j.first = false
-}
-
-func (j *jsonw) open(c byte) {
-	j.item()
-	j.buf.WriteByte(c)
-	j.first = true
-}
-
-func (j *jsonw) close(c byte) {
-	j.buf.WriteByte(c)
-	j.first = false
-}
-
-func (j *jsonw) key(k string) {
-	j.item()
-	j.str(k)
-	j.buf.WriteByte(':')
-	j.first = true
-}
-
-func (j *jsonw) s(k, v string)       { j.key(k); j.item(); j.str(v) }
-func (j *jsonw) i(k string, v int64) { j.key(k); j.item(); j.buf.WriteString(strconv.FormatInt(v, 10)) }
-func (j *jsonw) u(k string, v uint64) {
-	j.key(k)
-	j.item()
-	j.buf.WriteString(strconv.FormatUint(v, 10))
-}
-func (j *jsonw) b(k string, v bool) { j.key(k); j.item(); j.buf.WriteString(strconv.FormatBool(v)) }
-
-// str writes a JSON string. Text in the realm is valid UTF-8, so only quotes,
-// backslashes and control characters need escaping.
-func (j *jsonw) str(s string) {
-	const hexDigits = "0123456789abcdef"
-	j.buf.WriteByte('"')
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case c == '"' || c == '\\':
-			j.buf.WriteByte('\\')
-			j.buf.WriteByte(c)
-		case c < 0x20:
-			j.buf.WriteString(`\u00`)
-			j.buf.WriteByte(hexDigits[c>>4])
-			j.buf.WriteByte(hexDigits[c&15])
-		default:
-			j.buf.WriteByte(c)
-		}
-	}
-	j.buf.WriteByte('"')
+	j.Close(']')
 }
 
 // md escapes text people typed so it cannot add links, images or markup.
