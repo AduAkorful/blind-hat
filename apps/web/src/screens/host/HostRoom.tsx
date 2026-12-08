@@ -2,12 +2,13 @@
 // the draw, a redraw, the end of the round and running it again. The realm
 // decides every step; this shows the host what they can do and why not.
 import type { RoundView } from "@blind-hat/chain";
-import { type RoundChecks, flows, gnot, keptLinks, linkKeyHex, linkUrl, startProblem } from "@blind-hat/client";
+import { type RoundChecks, flows, gnot, isDetective, keptLinks, linkKeyHex, linkUrl, startProblem } from "@blind-hat/client";
 import { type ReactNode, useState } from "react";
 import { useNow, useRead, useRound, useServices, useWallet } from "../../app/context.tsx";
 import { redrawDefault, walletsOf } from "../../app/draft.ts";
 import { Link, navigate } from "../../app/route.tsx";
-import { activeOf, memberOf, opensOf, seatsOf, shortAddress } from "../../app/stage.ts";
+import { activeOf, memberOf, opensOf, revealsOf, seatsOf, shortAddress } from "../../app/stage.ts";
+import { Circle, CircleList } from "../../ui/parts/Circle.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { DealtTable } from "../../ui/parts/DealtTable.tsx";
@@ -17,6 +18,7 @@ import { Screen } from "../../ui/parts/Screen.tsx";
 import { Sheet } from "../../ui/parts/Sheet.tsx";
 import { occasionWords, problemWords } from "../../ui/words.ts";
 import { CalendarButton, HatNotice, RoundDates, eyebrowOf } from "../round/RoundBits.tsx";
+import { slotsOf } from "../round/Exchange.tsx";
 import type { RoundProps } from "../round/shared.ts";
 import { WalletCorner } from "../WalletCorner.tsx";
 import { DateField, type DateKey, Stepper, copyText, useAct } from "./HostBits.tsx";
@@ -508,30 +510,51 @@ function Drawing({ round: r, refresh, now }: RoundProps) {
   );
 }
 
-function Drawn({ round: r }: RoundProps) {
+function Drawn({ round: r, words, now }: RoundProps) {
+  const g = revealsOf(r);
+  const guessing = r.revealAt > 0 && now >= r.exchangeAt;
   return (
     <Screen
       layout="wide"
       corner={<HostCorner round={r} />}
       eyebrow={`Host room · ${eyebrowOf(r)}`}
-      title="Everyone has their person"
-      lede={r.revealAt ? `Gifts change hands on exchange day, then guesses run until reveal night.` : "Gifts change hands on exchange day."}
+      title={guessing ? "Guesses are coming in" : "Everyone has their person"}
+      lede={
+        guessing
+          ? `Guesses run until reveal night, when everyone learns who their ${words.giver} was.`
+          : r.revealAt
+            ? "Gifts change hands on exchange day, then guesses run until reveal night."
+            : "Gifts change hands on exchange day."
+      }
       side={<RoundDates round={r} only={["exchangeAt", "revealAt"]} />}
     >
-      <Small>Nothing more to do until the round ends. What's left of the fees comes back to you then.</Small>
+      <div className={s.stack}>
+        {guessing ? (
+          <Panel label="Guesses" aside={`${g.guessed} of ${g.total}`}>
+            <Dots done={g.guessed} total={g.total} label={`${g.guessed} of ${g.total} have guessed`} />
+          </Panel>
+        ) : null}
+        <Small>Nothing more to do until the round ends. What's left of the fees comes back to you then.</Small>
+      </div>
     </Screen>
   );
 }
 
 // --- The end
 
-function Ended({ round: r, refresh, now }: RoundProps) {
+function Ended({ round: r, refresh, now, words }: RoundProps) {
+  const me = useWallet().address;
+  const [circle, setCircle] = useState(false);
   const sv = useServices();
   const act = useAct();
   const left = BigInt(r.gasPot) + BigInt(r.detectivePot);
   const end = endOf(r, sv.cfg.timing);
   const canRefund = left > 0n && (r.cancelled || now >= end);
   const active = activeOf(r).length;
+  const g = revealsOf(r);
+  const detectives = activeOf(r).filter((m) => isDetective(r, m.addr)).length;
+  const night = !r.cancelled && r.revealAt > 0;
+  const slots = slotsOf(r, me);
   let body: ReactNode;
   if (left === 0n) body = <Small>Nothing is left in the round's pots.</Small>;
   else if (canRefund)
@@ -553,7 +576,13 @@ function Ended({ round: r, refresh, now }: RoundProps) {
       corner={<HostCorner round={r} />}
       eyebrow={`Host room · ${eyebrowOf(r)}`}
       title={r.cancelled ? "This round is cancelled" : "That's a wrap"}
-      lede={r.cancelled ? "Nobody can join or open cards any more." : `All ${active} gave and received.`}
+      lede={
+        r.cancelled
+          ? "Nobody can join or open cards any more."
+          : night && g.revealed > 0
+            ? `All ${active} gave and received. ${detectives === 0 ? `Nobody has named their ${words.giver} yet.` : detectives === 1 ? `1 named their ${words.giver}.` : `${detectives} named their ${words.giver}.`}`
+            : `All ${active} gave and received.`
+      }
       foot={
         <Button kind={canRefund ? "secondary" : "primary"} onClick={() => navigate(`/new#again=${r.id}`)}>
           Run it again
@@ -565,8 +594,21 @@ function Ended({ round: r, refresh, now }: RoundProps) {
         <Panel label="Left in the round" aside={gnot(left)}>
           {body}
         </Panel>
+        {night ? (
+          <Panel label="The circle" aside={`${g.revealed} of ${g.total} revealed`}>
+            <Circle slots={slots} label={`The circle: ${g.revealed} of ${g.total} cards revealed`} />
+            <div>
+              <Button kind="secondary" small onClick={() => setCircle(true)}>
+                Who gave to whom
+              </Button>
+            </div>
+          </Panel>
+        ) : null}
         <Small>Run it again starts a new hat with the same people, rules and look, and new dates.</Small>
       </div>
+      <Sheet open={circle} onClose={() => setCircle(false)} title="The whole circle">
+        <CircleList slots={slots} />
+      </Sheet>
     </Screen>
   );
 }
