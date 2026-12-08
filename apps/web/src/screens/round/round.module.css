@@ -1,0 +1,142 @@
+/* The round screens' own pieces. Everything else comes from the shared parts. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-m);
+  text-align: left;
+}
+
+.rules {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.steps a {
+  color: var(--gold-hi);
+}
+
+.status {
+  margin: 0;
+  min-height: 1.5em;
+  font: italic 400 16px / 1.5 var(--serif);
+  color: var(--mute);
+  text-align: center;
+}
+
+.code {
+  margin: 0;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  background: var(--shade);
+  font: 500 17px / 1.7 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  letter-spacing: 0.06em;
+  color: var(--cream);
+  text-align: center;
+  /* Lines break at the hyphens, so no group of letters is split. */
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-s);
+}
+
+.row > * {
+  flex: 1 1 auto;
+}
+
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: var(--tap);
+  padding: 10px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--gold);
+}
+
+.card {
+  width: min(62%, 240px);
+  aspect-ratio: 3 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-m);
+  padding: 44px 18px 24px;
+  text-align: center;
+}
+
+.cardEyebrow {
+  margin: 0;
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.cardName {
+  margin: 0;
+  max-width: 100%;
+  font: italic 400 clamp(34px, 9vw, 52px) / 1.05 var(--serif);
+  color: var(--cream);
+  overflow-wrap: anywhere;
+  animation: rise var(--t-seal) var(--ease) both;
+}
+
+.cardLine {
+  margin: 0;
+  font: italic 400 15px / 1.45 var(--serif);
+  color: var(--mute);
+}
+
+.wish {
+  margin: 0;
+  font: italic 400 18px / 1.55 var(--serif);
+  color: var(--cream);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+}
+
+.links a {
+  color: var(--gold-hi);
+  font-size: 14px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

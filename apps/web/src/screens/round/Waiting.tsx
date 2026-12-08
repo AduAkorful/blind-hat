@@ -1,0 +1,54 @@
+import { useRead, useServices, useWallet } from "../../app/context.tsx";
+import { Link } from "../../app/route.tsx";
+import { activeOf, seatsOf } from "../../app/stage.ts";
+import { dateLine } from "../../ui/parts/DateLine.tsx";
+import { DealtTable } from "../../ui/parts/DealtTable.tsx";
+import { Panel } from "../../ui/parts/Panel.tsx";
+import { Screen } from "../../ui/parts/Screen.tsx";
+import { WalletCorner } from "../WalletCorner.tsx";
+import { CalendarButton, HatNotice, RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
+import s from "./round.module.css";
+import type { RoundProps } from "./shared.ts";
+
+/**
+ * The waiting room: the hat as place cards, each sealed once checked. The
+ * host sees the same table until the host room arrives.
+ */
+export function Waiting({ round, now, hosting }: RoundProps & { hosting?: boolean }) {
+  const sv = useServices();
+  const { host } = useHost(round);
+  const me = useWallet().address;
+  // Read the checks again every half minute while the page is open.
+  const checks = useRead(`checks:${round.id}:${round.step}:${Math.floor(now / 30)}`, () => sv.reads.checks(round.id));
+  const seats = seatsOf(round, me, now, checks.value, sv.cfg.timing.checkWindow);
+  const inHat = activeOf(round).filter((m) => m.joinPos >= 0).length;
+  const lede = hosting
+    ? `You're hosting. Names close ${dateLine(round.registerBy, { time: true })}; the draw starts when you start it.`
+    : `Your card is in. The draw begins when ${host} starts it, after names close ${dateLine(round.registerBy, { time: true })}.`;
+
+  return (
+    <Screen
+      layout="wide"
+      corner={<WalletCorner />}
+      eyebrow={eyebrowOf(round)}
+      title={inHat === 1 ? "1 name in the hat" : `${inHat} names in the hat`}
+      lede={lede}
+      art={<DealtTable seats={seats} />}
+      side={
+        <div className={s.stack}>
+          <RoundDates round={round} />
+          <CalendarButton round={round} />
+          <RoundRules round={round} />
+          <Panel label="Every card is checked">
+            <div className={s.links}>
+              <p className={s.rules}>Each shuffle comes with a proof. The checking service reads every one, and so can you.</p>
+              <Link to={`/r/${round.id}/check`}>Check it yourself</Link>
+            </div>
+          </Panel>
+        </div>
+      }
+    >
+      <HatNotice round={round} />
+    </Screen>
+  );
+}

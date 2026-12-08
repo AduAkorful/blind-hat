@@ -5,7 +5,7 @@ import { Toasts } from "./ui/parts/Toast.tsx";
 import { Home } from "./screens/Home.tsx";
 import { Missing } from "./screens/Missing.tsx";
 import { Later } from "./screens/Later.tsx";
-import { RoundScreen } from "./screens/Round.tsx";
+import { RoundScreen } from "./screens/round/RoundScreen.tsx";
 
 // Both are left out of production builds: `import.meta.env.DEV` is false there,
 // so the bundler drops the branch and never emits the chunks.
