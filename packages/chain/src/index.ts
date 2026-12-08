@@ -1,8 +1,13 @@
 // Talks to the Blind Hat realm: package paths per network, call arguments,
 // and reads over RPC (rounds, hats, past transactions by hash).
 export { encodeAddress, isAddress, testAddress } from "./address.ts";
+export { Reader, WireError, Writer } from "./wire.ts";
 export { addressOf, keyFromHex, keyToHex, newKey, publicKeyOf } from "./key.ts";
 export {
+  type CreateSessionMsg,
+  type RevokeSessionMsg,
+  MSG_CREATE_SESSION,
+  MSG_REVOKE_SESSION,
   type Fee,
   type Msg,
   type MsgCall,
@@ -20,7 +25,18 @@ export {
   signTx,
   verifySignature,
 } from "./tx.ts";
-export { type Block, type BlockTx, type Broadcast, ChainError, Rpc, RpcError } from "./rpc.ts";
+export {
+  type Block,
+  type BlockTx,
+  type Broadcast,
+  type SessionAccount,
+  type TxResult,
+  ChainError,
+  Rpc,
+  RpcError,
+  hashHex,
+  parseSessionAccount,
+} from "./rpc.ts";
 export {
   type ChangeKind,
   type ChangeView,
@@ -66,7 +82,7 @@ export {
   touchedRounds,
   txHash,
 } from "./fetch.ts";
-export { type Sender, type Sent, MAX_GAS, sendCall, senderAddress } from "./send.ts";
+export { type Sender, type Sent, MAX_GAS, callerAddress, sendCall, sendMsg, senderAddress } from "./send.ts";
 export {
   type Finding,
   HatBook,

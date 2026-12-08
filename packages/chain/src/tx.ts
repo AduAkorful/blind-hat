@@ -2,6 +2,7 @@
 // the signature payload, amino JSON with sorted keys. Only the shapes Blind Hat
 // needs are spelled out; any other message is kept as raw bytes.
 import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { toBase64 } from "@blind-hat/crypto";
 import { BYTES, Reader, VARINT, WireError, Writer } from "./wire.ts";
 import { publicKeyOf } from "./key.ts";
 
@@ -19,13 +20,39 @@ export interface MsgCall {
   args: string[];
 }
 
+export const MSG_CREATE_SESSION = "/auth.m_create_session";
+export const MSG_REVOKE_SESSION = "/auth.m_revoke_session";
+
+/**
+ * Registers a session key on the creator's account (tm2 auth). expiresAt 0
+ * means no expiry; spendPeriod 0 makes spendLimit a lifetime cap.
+ */
+export interface CreateSessionMsg {
+  typeUrl: typeof MSG_CREATE_SESSION;
+  creator: string;
+  /** The session key's 33-byte compressed secp256k1 public key. */
+  sessionKey: Uint8Array;
+  expiresAt: bigint;
+  /** Such as "vm/exec:gno.land/r/…". */
+  allowPaths: string[];
+  /** Coins, such as "3000000ugnot". */
+  spendLimit: string;
+  spendPeriod: bigint;
+}
+
+export interface RevokeSessionMsg {
+  typeUrl: typeof MSG_REVOKE_SESSION;
+  creator: string;
+  sessionKey: Uint8Array;
+}
+
 /** A message of another type, kept as it came. */
 export interface OtherMsg {
   typeUrl: string;
   raw: Uint8Array;
 }
 
-export type Msg = MsgCall | OtherMsg;
+export type Msg = MsgCall | CreateSessionMsg | RevokeSessionMsg | OtherMsg;
 
 export interface Fee {
   gasWanted: bigint;
@@ -157,6 +184,17 @@ function encodeAny(typeUrl: string, value: Uint8Array): Uint8Array {
 }
 
 function encodeMsg(m: Msg): Uint8Array {
+  if (m.typeUrl === MSG_CREATE_SESSION && "spendPeriod" in m) {
+    const w = new Writer()
+      .stringField(1, m.creator)
+      .bytesField(2, encodePubKey({ typeUrl: PUBKEY_SECP256K1, key: m.sessionKey }))
+      .varintField(3, m.expiresAt);
+    for (const p of m.allowPaths) w.stringField(4, p, true);
+    return encodeAny(m.typeUrl, w.stringField(5, m.spendLimit).varintField(6, m.spendPeriod).finish());
+  }
+  if (m.typeUrl === MSG_REVOKE_SESSION && "sessionKey" in m) {
+    return encodeAny(m.typeUrl, new Writer().stringField(1, m.creator).bytesField(2, encodePubKey({ typeUrl: PUBKEY_SECP256K1, key: m.sessionKey })).finish());
+  }
   if (!isCall(m)) return encodeAny(m.typeUrl, (m as OtherMsg).raw);
   const w = new Writer()
     .stringField(1, m.caller)
@@ -231,7 +269,18 @@ export function parseCoin(c: string): { amount: bigint; denom: string } {
   return { amount: BigInt(m[1]!), denom: m[2]! };
 }
 
+const pubKeyJson = (key: Uint8Array): Json => ({ "@type": PUBKEY_SECP256K1, value: toBase64(key) });
+
 function msgJson(m: Msg): Json {
+  if (m.typeUrl === MSG_CREATE_SESSION && "spendPeriod" in m) {
+    // amino's omitempty drops empty paths, an empty limit and a zero period.
+    const j: { [k: string]: Json } = { "@type": m.typeUrl, creator: m.creator, session_key: pubKeyJson(m.sessionKey), expires_at: String(m.expiresAt) };
+    if (m.allowPaths.length > 0) j.allow_paths = m.allowPaths;
+    if (m.spendLimit !== "") j.spend_limit = m.spendLimit;
+    if (m.spendPeriod !== 0n) j.spend_period = String(m.spendPeriod);
+    return j;
+  }
+  if (m.typeUrl === MSG_REVOKE_SESSION && "sessionKey" in m) return { "@type": m.typeUrl, creator: m.creator, session_key: pubKeyJson(m.sessionKey) };
   if (!isCall(m)) throw new WireError(`cannot sign a ${m.typeUrl} message`);
   const j: { [k: string]: Json } = {
     "@type": MSG_CALL,
@@ -262,12 +311,16 @@ export function signPayload(tx: Tx, chainId: string, accountNumber: bigint, sequ
   return new TextEncoder().encode(goJson(doc));
 }
 
-/** Signs tx with a secp256k1 key, replacing any signatures it had. */
-export function signTx(tx: Tx, privateKey: Uint8Array, chainId: string, accountNumber: bigint, sequence: bigint): Tx {
+/**
+ * Signs tx with a secp256k1 key, replacing any signatures it had. A session
+ * key signs for its master wallet: pass the session key's own address, and
+ * the session account's number and sequence.
+ */
+export function signTx(tx: Tx, privateKey: Uint8Array, chainId: string, accountNumber: bigint, sequence: bigint, sessionAddr = ""): Tx {
   // tm2 signs the SHA-256 of the payload, deterministically and with low S,
   // as noble does by default.
   const signature = secp256k1.sign(signPayload(tx, chainId, accountNumber, sequence), privateKey);
-  return { ...tx, signatures: [{ pubKey: { typeUrl: PUBKEY_SECP256K1, key: publicKeyOf(privateKey) }, signature, sessionAddr: "" }] };
+  return { ...tx, signatures: [{ pubKey: { typeUrl: PUBKEY_SECP256K1, key: publicKeyOf(privateKey) }, signature, sessionAddr }] };
 }
 
 /** Checks a secp256k1 signature over the payload, as the chain does. */
