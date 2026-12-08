@@ -3,10 +3,10 @@
 ## The parts
 
 ```
- browser (apps/web)                    backend (apps/backend, on Render)
+ browser (apps/web, packages/client)   backend (apps/backend, on Render)
  ├─ makes keys, mixes, opens           ├─ checks each mix as it lands
  ├─ uses packages/crypto               ├─ flags a failing proof
- └─ signs with the member's wallet     ├─ indexes rounds, keeps notifications
+ └─ signs: wallet or session key       ├─ indexes rounds, keeps notifications
             │                          ├─ relays link requests for wallets with no GNOT
             ▼                          └─ (later) web push, share images
  realm (realms/blindhat) ◄─────────────┘ reads the chain, holds no draw secrets
@@ -136,7 +136,7 @@ The realm checks only what it must. Whole mix proofs, every unlock and every ope
   - on a finding it sends the flag from its own wallet, after simulating it. Nothing is sent from exchange day on, when the realm stops taking flags, and a flag that fails is recorded, not retried;
   - when a wind-back waits for an old hat, it sends `Restore` with the bytes from the transaction that made it;
   - it relays link requests (`POST /relay`) after checking them offline, with limits per address and per round;
-  - it works out each wallet's in-app notifications from public data (`GET /wallets/<addr>/notifications`), so reading them needs no signature.
+  - it works out each wallet's in-app notifications from public data (`GET /wallets/<addr>/notifications`), so reading them needs no signature. The rules live in `packages/client` (`notify.ts`), so the app works out the same list itself when there is no service.
 
   The rest of its API: `GET /healthz`, `/rounds/<id>` (the round with each change's check status and the checker's address), `/rounds/<id>/changes/<step>` (that change's transaction), `/rounds/<id>/hats/<hash>`, and `/wallets/<addr>/rounds`. Its settings are listed in `apps/backend/.env.example`; without `CHECKER_KEY` it checks but sends nothing.
 
@@ -146,6 +146,22 @@ npm run dev -w @blind-hat/backend      # follow a local gnodev and serve on port
 node apps/check/src/main.ts 1          # check round 1 on a local gnodev
 node apps/check/src/main.ts 1 --network onyx --realm gno.land/r/<publisher>/blindhat/v1
 ```
+
+## The app's client
+
+`packages/client` is everything the app does, without screens: plain TypeScript with no React and no DOM, so the same code plays a round in the browser, in unit tests against a fake chain, and in Node against gnodev. The browser-only parts come in through small interfaces that `apps/web/src/platform` fills: the vault (IndexedDB) and the crypto jobs (a Web Worker).
+
+- **Configuration** (`config.ts`): network, RPC node, chain id, realm path, an optional checking service, and the realm's waiting times. The app must work without the service, so every read and step has a chain-only path.
+- **Signers** (`signer.ts`, `adena.ts`, `session.ts`): one `Signer` interface over three kinds:
+  - Adena, for calls that move GNOT or are small and rare;
+  - a session key, for `Join`, `Mix`, `Leave`, `Open`, `Guess`, `Reveal` and `Keep`, so Adena never has to display a hat or a proof. There is one key per wallet for this realm, kept across rounds, allowed only `vm/exec:<realm>`, with no expiry until revoked and a daily spend limit. If the key is missing, spent or revoked, the step goes to the wallet;
+  - a plain key, for Node and tests.
+- **Reads** (`reads.ts`, `store.ts`): the round, designs, wallet, balance and block time from the chain. The service's check states, rounds and notifications are used when there is one. `watch` follows new blocks and reports which rounds they touched.
+- **Secrets** (`secrets.ts`, `vault.ts`): each wallet's draw secrets for a round come from a 16-byte seed, saved before anything is sent. The seed is shown once as a recovery code (`BH1-…`, Crockford base32), which brings it back in another browser.
+- **Flows** (`flows.ts`): one function per thing a person does, from creating a round to claiming an award. Each reads the round fresh, refuses in plain words what the realm would refuse, does the crypto in the jobs, and sends. A hat change that races another is worked out again once. Registering waits while the service reports a fault that no flag has removed yet.
+- **The rest:** keepsakes and awards drawn in the browser from the realm's input (`pictures.ts`), "check it myself" with the shared checker (`check.ts`), invitation links (`links.ts`), and a calendar file, share text, a pot preview and the redraw risk (`extras.ts`).
+
+`apps/web/dev.html` is a plain developer page with a button per flow. It is served by the dev server and left out of the production build.
 
 ## Networks
 

@@ -20,6 +20,7 @@ In development. Nothing is deployed yet.
 | `packages/crypto` | The draw's cryptography in TypeScript: cards, mixes, proofs |
 | `packages/ornament` | The same toolkit and designs in TypeScript |
 | `packages/chain` | Transactions, RPC, the round's JSON view, and the checker that `apps/check` and `apps/backend` share |
+| `packages/client` | Everything the app does, without screens: signers and session keys, reads, secrets and the recovery code, one function per step |
 | `apps/web` | The app |
 | `apps/backend` | Checks every change to the hat as it lands and flags cheats, indexes rounds, works out notifications, relays link requests. It holds no secrets of the draw |
 | `apps/check` | `blindhat-check`: verify a round yourself from the public record |
@@ -38,6 +39,7 @@ Use Node 22.18 or newer and the official **Gno v1.8.0-rc.1** tools ([release](ht
 | Type-check everything | `npm run typecheck` |
 | TypeScript tests | `npm test` |
 | Run the app | `npm run dev -w @blind-hat/web` |
+| Every step on one plain page, for development | the same, then open `/dev.html` |
 | Run the backend | `npm run dev -w @blind-hat/backend` |
 | Realm tests and lint | `GNO=… GNOROOT=… scripts/test-realms` |
 | Deployable realms for a publisher | `scripts/prepare-realms <publisher-address> <out-dir>` |
