@@ -1,0 +1,20 @@
+.pips {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 5px;
+}
+
+.pips span {
+  height: 8px;
+  border-radius: 1px;
+  background: var(--empty);
+  transition: background-color var(--t-fast);
+}
+
+.pips .on {
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+}
+
+.pips .now {
+  background: var(--cream);
+}

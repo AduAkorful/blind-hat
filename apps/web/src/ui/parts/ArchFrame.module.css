@@ -1,0 +1,30 @@
+/* The radius makes a semicircle while the frame is taller than half its width. */
+.arch {
+  position: relative;
+  border: 1px solid var(--gold);
+  border-bottom: 0;
+  border-radius: var(--arch);
+  padding: 40px 22px 18px;
+  text-align: center;
+}
+
+.arch::before {
+  content: "";
+  position: absolute;
+  inset: 6px 6px 0;
+  border: 1px solid var(--line-soft);
+  border-bottom: 0;
+  border-radius: var(--arch);
+  pointer-events: none;
+}
+
+.closed {
+  border-bottom: 1px solid var(--gold);
+  border-radius: 999px 999px 4px 4px;
+}
+
+.closed::before {
+  inset: 6px;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 999px 999px 2px 2px;
+}

@@ -1,0 +1,59 @@
+import type { ReactNode } from "react";
+import { Link } from "../../app/route.tsx";
+import s from "./Screen.module.css";
+
+/**
+ * How a screen spreads out on a desktop. On a phone every layout is one column.
+ * - center: one card in the middle, for private moments (your person, your code);
+ * - split: the picture on the left, the words and steps on the right;
+ * - wide: the main column with a side column of details.
+ */
+export type Layout = "center" | "split" | "wide";
+
+export interface ScreenProps {
+  layout?: Layout;
+  eyebrow?: ReactNode;
+  title?: ReactNode;
+  lede?: ReactNode;
+  /** The picture, seal or table the screen is about. */
+  art?: ReactNode;
+  /** On a phone, show the art above the title instead of below the lede. */
+  artFirst?: boolean;
+  /** The steps forward, at the foot on a phone. */
+  foot?: ReactNode;
+  /** Details beside the main column on a desktop; below it on a phone. */
+  side?: ReactNode;
+  /** The top bar's right side, such as the wallet. */
+  corner?: ReactNode;
+  children?: ReactNode;
+}
+
+export function Screen({ layout = "center", eyebrow, title, lede, art, artFirst, foot, side, corner, children }: ScreenProps) {
+  const head =
+    eyebrow || title || lede ? (
+      <header className={s.head}>
+        {eyebrow ? <p className={s.eyebrow}>{eyebrow}</p> : null}
+        {title ? <h1 className={s.title}>{title}</h1> : null}
+        {lede ? <p className={s.lede}>{lede}</p> : null}
+      </header>
+    ) : null;
+  return (
+    <div className={s.screen}>
+      <nav className={s.bar} aria-label="Blind Hat">
+        <Link to="/" className={s.brand}>
+          Blind Hat
+        </Link>
+        {corner ? <div className={s.corner}>{corner}</div> : null}
+      </nav>
+      <main className={[s.page, s[layout], artFirst ? s.artFirst : ""].join(" ")} id="main" tabIndex={-1}>
+        {art ? <div className={s.art}>{art}</div> : null}
+        <div className={s.main}>
+          {head}
+          {children ? <div className={s.body}>{children}</div> : null}
+          {foot ? <div className={s.foot}>{foot}</div> : null}
+        </div>
+        {side ? <aside className={s.side}>{side}</aside> : null}
+      </main>
+    </div>
+  );
+}

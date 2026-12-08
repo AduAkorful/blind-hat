@@ -1,0 +1,103 @@
+.sheet {
+  /* The dialog covers the viewport; the panel inside is what shows. */
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: none;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet[open] {
+  display: flex;
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+  animation: fade var(--t-mid) both;
+}
+
+.panel {
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 22px var(--page-x) 34px;
+  background: var(--ox-1);
+  border-top: 1px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-m);
+  animation: rise var(--t-mid) var(--ease) both;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-m);
+}
+
+.title {
+  margin: 6px 0 0;
+  font: 400 var(--fs-h2) / 1.2 var(--serif);
+  color: var(--cream);
+}
+
+.close {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  margin: -8px -12px 0 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: 300 28px / 1 var(--sans);
+}
+
+.close:hover {
+  color: var(--cream);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 1100px) {
+  .sheet {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .panel {
+    width: 460px;
+    max-height: none;
+    height: 100%;
+    padding: 40px 36px;
+    border-top: 0;
+    border-left: 1px solid var(--gold);
+    animation-name: slide;
+  }
+}

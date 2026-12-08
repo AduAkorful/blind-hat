@@ -1,0 +1,87 @@
+/* Maison: the app's one look, for every occasion. An occasion brings only its
+   words and its keepsake design, never colours or type. Every value a screen
+   uses comes from here. */
+:root {
+  color-scheme: dark;
+
+  /* Oxblood grounds, darkest first. */
+  --ox-0: #1c060d;
+  --ox-1: #2b0a14;
+  --ox-2: #4a1322;
+  --ox-3: #3a0e1b;
+
+  /* Gold. --gold-hi and --gold-lo make the button gradient. */
+  --gold: #d4af6a;
+  --gold-hi: #e2c283;
+  --gold-lo: #c9a15a;
+  --gold-dk: #8e6a2e;
+  --gold-ink: #7a5a3a;
+
+  /* Cream and the text tones on oxblood. */
+  --cream: #f4e8d3;
+  --text: #e9d8be;
+  --mute: #c9b49a;
+  --dim: #9c8670;
+
+  /* Gold lines: a full rule, a hairline, and a fill for empty marks. */
+  --line: rgb(212 175 106 / 45%);
+  --line-soft: rgb(212 175 106 / 35%);
+  --hair: rgb(212 175 106 / 18%);
+  --empty: rgb(212 175 106 / 16%);
+  --shade: rgb(28 6 13 / 35%);
+  --scrim: rgb(10 2 5 / 60%);
+
+  /* Type. Bodoni Moda for names and headlines, Jost for everything else. */
+  --serif: "Bodoni Moda Variable", "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --sans: "Jost Variable", "Jost", "Futura", system-ui, sans-serif;
+  --fs-eyebrow: 11px;
+  --fs-small: 13px;
+  --fs-body: 15px;
+  --fs-lede: 15px;
+  --fs-field: 19px;
+  --fs-h2: 22px;
+  --fs-h1: 36px;
+  --fs-name: 84px;
+  --track-eyebrow: 0.26em;
+  --track-button: 0.22em;
+
+  /* Spacing on a 2 px grid, named by use. */
+  --gap-xs: 6px;
+  --gap-s: 10px;
+  --gap-m: 16px;
+  --gap-l: 22px;
+  --gap-xl: 32px;
+  --page-x: 28px;
+  --page-y: 26px;
+
+  --radius: 2px;
+  --arch: 999px 999px 0 0;
+  --tap: 44px;
+  --button-h: 54px;
+
+  /* Motion. Reduced motion sets these to 0 in base.css. */
+  --t-fast: 0.2s;
+  --t-mid: 0.4s;
+  --t-seal: 0.75s;
+  --ease: cubic-bezier(0.5, 0, 0.2, 1);
+
+  /* Breakpoints, for reference: container and media queries cannot read variables.
+     Phone below 760 px, tablet 760 to 1100 px, desktop from 1100 px. */
+}
+
+@media (min-width: 1100px) {
+  :root {
+    --fs-h1: 56px;
+    --fs-lede: 17px;
+    --page-x: 72px;
+    --page-y: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0s;
+    --t-mid: 0s;
+    --t-seal: 0s;
+  }
+}

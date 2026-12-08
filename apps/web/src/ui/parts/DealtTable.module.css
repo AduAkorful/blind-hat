@@ -1,0 +1,141 @@
+.tray {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(28 6 13 / 55%), rgb(28 6 13 / 25%));
+  padding: 18px 14px 14px;
+}
+
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 14px 8px;
+  justify-items: center;
+}
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card {
+  position: relative;
+  width: 62px;
+  height: 82px;
+  border-radius: 999px 999px 3px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cream);
+  color: var(--ox-1);
+  font: italic 500 26px / 1 var(--serif);
+  box-shadow: 0 8px 16px rgb(0 0 0 / 35%);
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgb(142 106 46 / 45%);
+  border-radius: 999px 999px 2px 2px;
+}
+
+.invited {
+  background: transparent;
+  border: 1px dashed rgb(212 175 106 / 55%);
+  box-shadow: none;
+  color: var(--dim);
+  font-size: 20px;
+}
+
+.invited::after {
+  display: none;
+}
+
+.checking {
+  animation: glow 1.3s ease-in-out infinite;
+}
+
+.you {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 5px var(--ox-1),
+    0 0 0 6px var(--gold),
+    0 8px 16px rgb(0 0 0 / 35%);
+}
+
+.fresh {
+  animation: deal 0.6s cubic-bezier(0.3, 0.6, 0.3, 1) calc(var(--i) * 40ms) both;
+}
+
+.fresh.checking {
+  animation:
+    deal 0.6s cubic-bezier(0.3, 0.6, 0.3, 1) calc(var(--i) * 40ms) both,
+    glow 1.3s ease-in-out 0.6s infinite;
+}
+
+.name {
+  max-width: 80px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.state {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.legend {
+  margin: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translate(-40px, -60px) rotate(-14deg);
+  }
+}
+
+@keyframes glow {
+  50% {
+    box-shadow:
+      0 0 0 1px var(--gold),
+      0 0 18px rgb(212 175 106 / 55%),
+      0 8px 16px rgb(0 0 0 / 35%);
+  }
+}
+
+@media (min-width: 1100px) {
+  .tray {
+    padding: 28px 24px 20px;
+  }
+
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+
+  .card {
+    width: 84px;
+    height: 112px;
+    font-size: 36px;
+  }
+}
