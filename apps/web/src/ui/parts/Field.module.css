@@ -35,6 +35,16 @@
   border-bottom-color: var(--cream);
 }
 
+.input:disabled {
+  color: var(--dim);
+  border-bottom-style: dashed;
+}
+
+.input[type="datetime-local"] {
+  font: 400 17px / 1.35 var(--sans);
+  min-height: var(--tap);
+}
+
 textarea.input {
   font-size: 17px;
 }
@@ -43,6 +53,12 @@ textarea.input {
   font: 400 17px / 1.4 var(--sans);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.address {
+  font: 400 15px / 1.6 var(--sans);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .hint {

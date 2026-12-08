@@ -58,7 +58,7 @@ const RULES: Rule[] = [
   ],
   [/^A round needs at least four members\.$/, "A round needs at least four people in the hat."],
   [/^(.+) still has to register again\.$/, (m) => `${m[1]} still needs to shuffle in again.`],
-  [/^The hat is waiting for a wind-back to be restored\./, "The hat is being put back together after someone left. That usually takes under a minute."],
+  [/^The hat is waiting for a wind-back to be restored\./, "The hat is being put back as it was before a card came out. That usually takes under a minute."],
   [/^Draw by must be at least a day after Start\./, "Everyone needs a day to open their card. Move “Open your card by” to at least a day away first."],
   [/^A check found a fault in this round\./, "A check caught a fault in the hat. It is being put right onchain; try again in a minute or two."],
 
@@ -70,7 +70,15 @@ const RULES: Rule[] = [
   [/^Reveals open on reveal night\.$/, "Revealing opens on reveal night."],
   [/^Keepsakes are made from exchange day\.$/, "Your ornament can be made from exchange day."],
   [/^Only the host can do this\.$/, "Only the host can do this."],
+  [/^Dates can only move later: (.+)\.$/, (m) => `Dates can only move later. Set “${dateLabel(m[1]!)}” back to where it was or later.`],
+  [/^This date has passed and cannot change: (.+)\.$/, (m) => `“${dateLabel(m[1]!)}” has passed, so it stays as it was.`],
 ];
+
+/** The client names dates as the realm does; people see the labels on the screens. */
+function dateLabel(name: string): string {
+  const key = ({ "register by": "registerBy", "draw by": "drawBy", "exchange day": "exchangeAt", "reveal night": "revealAt" } as const)[name as "draw by"];
+  return key ? DATE_LABELS[key] : name;
+}
 
 /** The words for an error, in the app's voice. Sentences it does not know pass through unchanged. */
 export function problemWords(e: unknown): string {

@@ -116,7 +116,7 @@ export function seatsOf(r: RoundView, me: string | null, now: number, checks: Ro
   const inHat = members.filter((m) => m.joinPos >= 0).map(seat);
   const notIn = [
     ...members.filter((m) => m.joinPos < 0).map(seat),
-    ...r.invited.filter((i) => !r.members.some((m) => m.addr === i.addr)).map((i): Seat => ({ key: i.addr, name: shortAddress(i.addr), state: "invited", you: i.addr === me })),
+    ...r.invited.filter((i) => !r.members.some((m) => m.addr === i.addr)).map((i): Seat => ({ key: i.addr, name: r.requests.find((q) => q.addr === i.addr)?.name || shortAddress(i.addr), state: "invited", you: i.addr === me })),
   ];
   return [...inHat, ...notIn];
 }

@@ -17,15 +17,21 @@ export interface FieldProps {
   autoComplete?: string;
   spellCheck?: boolean;
   mono?: boolean;
+  /** Wallet addresses: a plain face, where 1 and l look different. */
+  address?: boolean;
   placeholder?: string;
   /** Enter in a one-line field does this, as it would submit a form. */
   onEnter?: () => void;
+  /** A one-line field of another kind, such as a date and time. */
+  type?: "text" | "datetime-local";
+  inputMode?: "text" | "decimal";
+  disabled?: boolean;
 }
 
 const enc = new TextEncoder();
 
 /** A labelled text field. Its hint and public note are read with it. */
-export function Field({ label, value, onChange, hint, isPublic, rows, maxBytes, autoComplete = "off", spellCheck, mono, placeholder, onEnter }: FieldProps) {
+export function Field({ label, value, onChange, hint, isPublic, rows, maxBytes, autoComplete = "off", spellCheck, mono, address, placeholder, onEnter, type = "text", inputMode, disabled }: FieldProps) {
   const id = useId();
   const used = maxBytes ? enc.encode(value).length : 0;
   const left = maxBytes ? maxBytes - used : 0;
@@ -36,9 +42,10 @@ export function Field({ label, value, onChange, hint, isPublic, rows, maxBytes, 
     onChange: change,
     autoComplete,
     placeholder,
+    disabled,
     "aria-describedby": `${id}-hint`,
     "aria-invalid": maxBytes && left < 0 ? true : undefined,
-    className: [s.input, mono ? s.mono : ""].join(" "),
+    className: [s.input, mono ? s.mono : "", address ? s.address : ""].join(" "),
     ...(spellCheck === undefined ? {} : { spellCheck }),
   };
   return (
@@ -49,7 +56,7 @@ export function Field({ label, value, onChange, hint, isPublic, rows, maxBytes, 
       {rows ? (
         <textarea rows={rows} {...common} />
       ) : (
-        <input type="text" {...common} onKeyDown={onEnter ? (e) => e.key === "Enter" && !e.nativeEvent.isComposing && onEnter() : undefined} />
+        <input type={type} inputMode={inputMode} {...common} onKeyDown={onEnter ? (e) => e.key === "Enter" && !e.nativeEvent.isComposing && onEnter() : undefined} />
       )}
       <p id={`${id}-hint`} className={s.hint}>
         {hint}
