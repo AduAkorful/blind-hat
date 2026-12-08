@@ -1,7 +1,13 @@
 // The words people see. The client keeps plain sentences for logs and tests;
 // this file turns them into the app's voice: second person, short, what
 // happened and what to do next, never an apology.
-import { Problem } from "@blind-hat/client";
+import { Problem, gnot } from "@blind-hat/client";
+
+/** One hundredth of a GNOT, in ugnot. */
+const CENT = 10_000n;
+
+/** An amount that is only a share worked out so far: whole cents as they are, anything finer as "about" the cents below it. */
+export const aboutGnot = (ugnot: bigint): string => (ugnot % CENT === 0n ? gnot(ugnot) : `about ${gnot(ugnot - (ugnot % CENT))}`);
 
 export interface OccasionWords {
   /** The person who gives to you, inside a sentence: "your Santa". */

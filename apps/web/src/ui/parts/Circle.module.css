@@ -1,0 +1,104 @@
+/* Reveal night's ring. Each slot sits at angle --a, clockwise from the top,
+   which is the way the gifts go round. */
+.ring {
+  position: relative;
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+.line {
+  position: absolute;
+  inset: 17%;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+}
+
+.centre {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A name sits just outside the line; the transform walks it round and turns it upright again. */
+.named {
+  width: 0;
+  height: 0;
+  transform: rotate(var(--a)) translateY(-41cqw) rotate(calc(-1 * var(--a)));
+}
+
+.name {
+  flex: none;
+  max-width: 96px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: italic 400 17px / 1.2 var(--serif);
+  color: var(--cream);
+  animation: rise var(--t-seal) var(--ease) both;
+}
+
+.you .name {
+  color: var(--gold);
+}
+
+/* A card nobody has revealed: an empty mark where the name will go. */
+.hidden::before,
+.mark::before {
+  content: "";
+  /* The slot is zero wide, so the mark must not shrink to fit it. */
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: var(--gold);
+}
+
+.hidden::before {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--line);
+}
+
+.mark {
+  width: 0;
+  height: 0;
+  transform: rotate(var(--a)) translateY(-33cqw);
+}
+
+.you.mark::before {
+  box-shadow:
+    0 0 0 3px var(--ox-1),
+    0 0 0 4px var(--gold);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

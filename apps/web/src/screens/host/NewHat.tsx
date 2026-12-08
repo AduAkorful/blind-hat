@@ -26,7 +26,7 @@ import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
 import { Details, Notice, Panel, Small } from "../../ui/parts/Panel.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { occasionWords, problemWords } from "../../ui/words.ts";
+import { aboutGnot, occasionWords, problemWords } from "../../ui/words.ts";
 import { CalendarButton } from "../round/RoundBits.tsx";
 import { WalletCorner } from "../WalletCorner.tsx";
 import { DateField, Stepper, ThemePicker, copyText } from "./HostBits.tsx";
@@ -36,8 +36,6 @@ type Step = DraftStep | "review";
 
 const STEPS: Step[] = ["round", "people", "pots", "review"];
 const NEXT: Record<Step, string> = { round: "Next: people", people: "Next: fees and prize", pots: "Next: review", review: "" };
-/** Prize shares are shown to the hundredth of a GNOT. */
-const CENT = 10_000n;
 
 export function NewHat({ from }: { from: number | null }) {
   const sv = useServices();
@@ -314,7 +312,7 @@ function PotsStep({ d, put, eyebrow, foot }: StepProps) {
                   {plan.shares.map((x) => (
                     <div key={x.winners}>
                       <dt>{x.winners === people ? "Everyone right" : x.winners === 1 ? "One right" : `${x.winners} right`}</dt>
-                      <dd>{x.each % CENT === 0n ? gnot(x.each) : `about ${gnot(x.each - (x.each % CENT))}`} each</dd>
+                      <dd>{aboutGnot(x.each)} each</dd>
                     </div>
                   ))}
                 </dl>
