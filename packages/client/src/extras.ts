@@ -63,8 +63,11 @@ export function roundCalendar(r: RoundView, url: string, stamp: number): string 
 
 export type ShareKind = "invite" | "joined" | "drawn" | "keepsake" | "detective";
 
-/** Text for sharing. It never names who anyone gives to; it may name the round and the sharer's own news. */
-export function shareText(kind: ShareKind, r: Pick<RoundView, "title" | "members">, url: string): string {
+/**
+ * Text for sharing. It never names who anyone gives to; it may name the round and the sharer's own news.
+ * `giver` is the occasion's word for the person who gives to you, such as "Santa".
+ */
+export function shareText(kind: ShareKind, r: Pick<RoundView, "title" | "members">, url: string, giver = "secret giver"): string {
   const n = r.members.filter((m) => m.out === "").length;
   switch (kind) {
     case "invite":
@@ -76,7 +79,7 @@ export function shareText(kind: ShareKind, r: Pick<RoundView, "title" | "members
     case "keepsake":
       return `My keepsake from "${r.title}" on Blind Hat. ${url}`;
     case "detective":
-      return `I guessed my Santa in "${r.title}". ${url}`;
+      return `I guessed my ${giver} in "${r.title}". ${url}`;
   }
 }
 

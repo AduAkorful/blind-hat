@@ -165,6 +165,8 @@ describe("small pieces", () => {
       for (const m of r.members) expect(t).not.toContain(m.name);
     }
     expect(shareText("joined", r, "u")).toContain("2 of us");
+    expect(shareText("detective", r, "u")).toContain("my secret giver");
+    expect(shareText("detective", r, "u", "Santa")).toContain("my Santa");
   });
 
   it("previews the pots and the redraw risk", () => {
