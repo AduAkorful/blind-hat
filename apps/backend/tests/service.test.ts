@@ -35,8 +35,7 @@ import { Checker, changeKey } from "../src/checker.ts";
 import { ConfigError, loadConfig } from "../src/config.ts";
 import { SqliteStore } from "../src/sqlite.ts";
 import type { Store } from "../src/store.ts";
-import { Surreal } from "surrealdb";
-import { SurrealStore } from "../src/surreal.ts";
+import { SurrealStore, closeSurreal, connectSurreal } from "../src/surreal.ts";
 import { serve } from "../src/http.ts";
 import { relayProblem } from "../src/relay.ts";
 import { runJob } from "../src/worker.ts";
@@ -64,10 +63,9 @@ async function makeSurreal(): Promise<Store> {
   if (!o.database.startsWith("test")) throw new Error("TEST_SURREAL_DB must start with \"test\": the tests empty its tables");
   const first = await SurrealStore.open(o, CHAIN_ID, REALM);
   await first.close();
-  const db = new Surreal();
-  await db.connect(o.url, { namespace: o.namespace, database: o.database, authentication: { username: o.username, password: o.password } });
+  const db = await connectSurreal(o);
   await db.query("DELETE cursor; DELETE calls; DELETE hats; DELETE rounds; DELETE wallet_rounds; DELETE checks; DELETE relays;").collect();
-  await db.close();
+  await closeSurreal(db);
   return SurrealStore.open(o, CHAIN_ID, REALM);
 }
 

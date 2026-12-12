@@ -34,6 +34,41 @@ DEFINE INDEX IF NOT EXISTS relays_ip ON relays FIELDS ip, at;
 DEFINE INDEX IF NOT EXISTS relays_round ON relays FIELDS round, at;
 `;
 
+/**
+ * Connects and signs in as a user of this one database (what Surreal Cloud and a
+ * careful setup give), and failing that as a root or namespace user. The sign-in
+ * details are kept by the client, so it signs in again after a dropped connection
+ * or an expired token, which a service that runs for weeks needs.
+ */
+export async function connectSurreal(o: SurrealOptions): Promise<Surreal> {
+  const levels = [
+    { namespace: o.namespace, database: o.database, username: o.username, password: o.password },
+    { username: o.username, password: o.password },
+  ];
+  let failure: unknown = null;
+  for (const authentication of levels) {
+    const db = new Surreal();
+    try {
+      await db.connect(o.url, { namespace: o.namespace, database: o.database, authentication });
+      return db;
+    } catch (e) {
+      failure = e;
+      await closeSurreal(db);
+    }
+  }
+  throw failure;
+}
+
+/**
+ * Closes a connection without waiting for the server to say goodbye. On Surreal Cloud
+ * `close()` takes about a minute to return, longer than a host gives a service to stop.
+ */
+export async function closeSurreal(db: Surreal, waitMs = 3000): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([db.close().catch(() => {}), new Promise<void>((done) => (timer = setTimeout(done, waitMs)))]);
+  clearTimeout(timer);
+}
+
 type Row = Record<string, unknown>;
 
 export class SurrealStore implements Store {
@@ -47,17 +82,21 @@ export class SurrealStore implements Store {
     this.realm = realm;
   }
 
-  /** Connects, signs in as a user of this one database, and makes the tables. */
+  /** Connects and makes the tables. */
   static async open(o: SurrealOptions, chainId: string, realm: string): Promise<SurrealStore> {
-    const db = new Surreal();
-    await db.connect(o.url, { namespace: o.namespace, database: o.database, authentication: { username: o.username, password: o.password } });
-    const store = new SurrealStore(db, chainId, realm);
-    await db.query(SCHEMA).collect();
-    return store;
+    const db = await connectSurreal(o);
+    try {
+      const store = new SurrealStore(db, chainId, realm);
+      await db.query(SCHEMA).collect();
+      return store;
+    } catch (e) {
+      await closeSurreal(db);
+      throw e;
+    }
   }
 
   async close(): Promise<void> {
-    await this.db.close();
+    await closeSurreal(this.db);
   }
 
   private async rows<T = Row>(sql: string, vars: Record<string, unknown> = {}): Promise<T[]> {
