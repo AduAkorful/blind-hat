@@ -1,7 +1,8 @@
 // `/me`: your tree of ornaments, your awards, what you write about yourself, and what this browser may sign.
-import { awardPicture, claimable, flows, gnot, treeOf } from "@blind-hat/client";
+import { awardPicture, awardShareText, claimable, flows, gnot, keepsakePicture, treeOf, treeShareText } from "@blind-hat/client";
 import { useEffect, useState } from "react";
 import { useRead, useServices, useWallet } from "../app/context.tsx";
+import { sharePicture, sharePng, treePng } from "../platform/share.ts";
 import { navigate } from "../app/route.tsx";
 import { shortAddress } from "../app/stage.ts";
 import { ArchFrame } from "../ui/parts/ArchFrame.tsx";
@@ -94,6 +95,25 @@ function Signed({ address, ready }: { address: string; ready: boolean }) {
       `${labelOf(key)} claimed.`,
     );
 
+  const [sharing, setSharing] = useState(false);
+  // The picture carries the nickname you chose, never an address, and no round or person.
+  const shareTree = async () => {
+    setSharing(true);
+    try {
+      const pics = await Promise.all(tree.slice(-12).map((t) => keepsakePicture(sv.rpc, sv.cfg.realm, t.token)));
+      const png = await treePng(
+        pics.map((p) => p.svg),
+        wallet.value?.nickname ?? "",
+      );
+      const out = await sharePng(png, "my blind hat tree.png", treeShareText(tree.length, location.origin));
+      if (out === "saved") toast("Saved a picture of your tree.");
+    } catch (e) {
+      toast(problemWords(e));
+    } finally {
+      setSharing(false);
+    }
+  };
+
   // Years from the first ornament to the latest, so a year missed shows as a gap.
   const years = tree.length ? Array.from({ length: tree[tree.length - 1]!.year - tree[0]!.year + 1 }, (_, i) => tree[0]!.year + i).reverse() : [];
 
@@ -170,6 +190,13 @@ function Signed({ address, ready }: { address: string; ready: boolean }) {
           </Small>
         ) : null}
         {rounds.value?.failed ? <Small>Some hats couldn't be read just now.</Small> : null}
+        {tree.length ? (
+          <div className={s.row}>
+            <Button kind="secondary" small busy={sharing ? "Getting the picture ready…" : undefined} onClick={() => void shareTree()}>
+              Share my tree
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       <section className={s.section} aria-labelledby="awards">
@@ -229,6 +256,20 @@ function Medal({ token, label }: { token: string; label: string }) {
     <div className={s.medal}>
       {pic.value ? <Ornament svg={pic.value.svg} alt={`${label} medal`} size={72} /> : <span className={s.medalBlank} aria-hidden />}
       <span className={s.medalName}>{label}</span>
+      {pic.value ? (
+        <button
+          type="button"
+          className={s.linkButton}
+          onClick={() =>
+            void sharePicture(pic.value!.svg, `${label} award.png`, awardShareText(label, location.origin)).then(
+              (out) => out === "saved" && toast("Saved a picture of your award."),
+              (e: unknown) => toast(problemWords(e)),
+            )
+          }
+        >
+          Share
+        </button>
+      ) : null}
     </div>
   );
 }
