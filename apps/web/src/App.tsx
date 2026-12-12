@@ -5,7 +5,6 @@ import { Toasts } from "./ui/parts/Toast.tsx";
 import { CrashGuard } from "./screens/Crash.tsx";
 import { Home } from "./screens/Home.tsx";
 import { Missing } from "./screens/Missing.tsx";
-import { Later } from "./screens/Later.tsx";
 import { RoundScreen } from "./screens/round/RoundScreen.tsx";
 import { HostScreen } from "./screens/host/HostRoom.tsx";
 import { KeepsakeScreen } from "./screens/round/Keepsake.tsx";
@@ -18,6 +17,7 @@ const Parts: ComponentType | null = import.meta.env.DEV ? lazy(() => import("./s
 const CheckScreen = lazy(() => import("./screens/round/Check.tsx").then((m) => ({ default: m.CheckScreen })));
 const Profile = lazy(() => import("./screens/Profile.tsx"));
 const GroupScreen = lazy(() => import("./screens/round/Group.tsx").then((m) => ({ default: m.GroupScreen })));
+const Notices = lazy(() => import("./screens/Notices.tsx"));
 const How = lazy(() => import("./screens/How.tsx").then((m) => ({ default: m.How })));
 const PracticeScreen = lazy(() => import("./screens/practice/Practice.tsx").then((m) => ({ default: m.PracticeScreen })));
 const TestKeys: ComponentType | null =
@@ -57,6 +57,8 @@ function screenFor(r: Route) {
       return <GroupScreen id={r.id} />;
     case "me":
       return <Profile />;
+    case "notices":
+      return <Notices />;
     case "new":
       return <NewHat key={r.from ?? 0} from={r.from} />;
     case "practice":
@@ -65,8 +67,6 @@ function screenFor(r: Route) {
       return Parts ? <Parts /> : <Missing path="/parts" />;
     case "missing":
       return <Missing path={r.path} />;
-    default:
-      return <Later route={r} />;
   }
 }
 

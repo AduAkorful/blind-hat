@@ -22,3 +22,33 @@
   border-radius: 50%;
   background: var(--gold);
 }
+
+.corner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-s);
+}
+
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: 36px;
+  color: var(--gold-hi);
+}
+
+.count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: var(--ox-0);
+  font: 600 10px / 16px var(--sans);
+  text-align: center;
+}

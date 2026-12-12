@@ -30,6 +30,7 @@ import {
   watch,
 } from "@blind-hat/client";
 import type { RoundView } from "@blind-hat/chain";
+import { keepSeen, noticeWords, noticePath, toAnnounce } from "./notices.ts";
 
 export interface WalletState {
   /**
@@ -65,6 +66,9 @@ export type SigningView =
   | { state: "on"; left: bigint; line: string }
   | { state: "expired" | "elsewhere" | "spent"; line: string };
 
+/** Notifications exist in this browser and the person has allowed them. */
+const browserNotificationsAllowed = (): boolean => typeof Notification !== "undefined" && Notification.permission === "granted";
+
 export class Services {
   readonly cfg: Config;
   readonly rpc: Rpc;
@@ -74,6 +78,12 @@ export class Services {
   readonly jobs: CryptoJobs;
   readonly wallet: Store<WalletState>;
   readonly notices = new Store<Loaded<Notice[]>>({ value: null, error: null, loading: false });
+  /** Ids of the notices this wallet has looked at, kept in the vault. */
+  readonly seen = new Store<ReadonlySet<string>>(new Set());
+  /** Whether this wallet asked for browser notifications, and this browser has allowed them. */
+  readonly browserNotify = new Store<boolean>(false);
+  /** Notices already shown in a browser notification, or that were there when the app opened. */
+  private announced: Set<string> | null = null;
   private readonly rounds = new Map<number, Store<Loaded<RoundView>>>();
   private stopWatch: (() => void) | null = null;
   private adena: AdenaClient | null = null;
@@ -92,6 +102,8 @@ export class Services {
       signer: null,
       quick: null,
     });
+    // Already known from a past visit: what was seen is there before anyone reconnects.
+    if (known) void this.loadSeen(known.address);
   }
 
   static knownKey = (chainId: string) => `bh1:wallet:${chainId}`;
@@ -129,7 +141,77 @@ export class Services {
     }
     await this.vault.put(Services.knownKey(this.cfg.chainId), JSON.stringify({ address: signer.address, kind: signer.kind }));
     this.wallet.set({ status: "ready", address: signer.address, kind: signer.kind, signer, quick });
-    void this.loadNotices();
+    void this.loadSeen(signer.address).then(() => this.loadNotices());
+  }
+
+  private seenKey = (addr: string) => `bh1:seen:${this.cfg.chainId}:${addr}`;
+  private notifyKey = (addr: string) => `bh1:notify:${this.cfg.chainId}:${addr}`;
+
+  private async loadSeen(addr: string): Promise<void> {
+    const raw = await this.vault.get(this.seenKey(addr));
+    const ids = raw ? (JSON.parse(raw) as string[]) : [];
+    this.seen.set(new Set(ids));
+    const on = (await this.vault.get(this.notifyKey(addr))) === "on";
+    this.browserNotify.set(on && browserNotificationsAllowed());
+    this.announced = null;
+  }
+
+  /** Marks notices as seen, and remembers it. */
+  async markSeen(ids: readonly string[]): Promise<void> {
+    const addr = this.wallet.get().address;
+    if (!addr || ids.length === 0) return;
+    const next = new Set([...this.seen.get(), ...ids]);
+    this.seen.set(next);
+    const live = this.notices.get().value;
+    // Keep only ids still in the list, so the stored set cannot grow without end.
+    await this.vault.put(this.seenKey(addr), JSON.stringify(live ? keepSeen(live, next) : [...next]));
+  }
+
+  /**
+   * Turns browser notifications on or off. Turning on asks the browser's
+   * permission once. "denied" when the person said no, "unsupported" when this
+   * browser has none.
+   */
+  async setBrowserNotify(on: boolean): Promise<"on" | "off" | "denied" | "unsupported"> {
+    const addr = this.wallet.get().address;
+    if (!addr) throw new Problem("wallet", "Connect a wallet first.");
+    if (!on) {
+      await this.vault.put(this.notifyKey(addr), "off");
+      this.browserNotify.set(false);
+      return "off";
+    }
+    if (typeof Notification === "undefined") return "unsupported";
+    const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+    if (permission !== "granted") return "denied";
+    await this.vault.put(this.notifyKey(addr), "on");
+    this.browserNotify.set(true);
+    // What is already waiting is not news.
+    this.announced = new Set((this.notices.get().value ?? []).map((n) => n.id));
+    return "on";
+  }
+
+  /** Shows a browser notification for each new notice that asks something, while this tab is in the background. */
+  private async announce(list: Notice[]): Promise<void> {
+    const first = this.announced === null;
+    const done = (this.announced ??= new Set(list.map((n) => n.id)));
+    if (first || !this.browserNotify.get() || !browserNotificationsAllowed()) {
+      for (const n of list) done.add(n.id);
+      return;
+    }
+    const fresh = toAnnounce(list, this.seen.get(), done);
+    for (const n of list) done.add(n.id);
+    if (fresh.length === 0 || document.visibilityState === "visible") return;
+    const addr = this.wallet.get().address;
+    const rounds = addr ? await this.reads.walletRounds(addr).catch(() => []) : [];
+    for (const n of fresh.slice(0, 3)) {
+      const info = rounds.find((r) => r.id === n.round) ?? null;
+      const w = noticeWords(n, info);
+      const note = new Notification(info?.title || "Blind Hat", { body: w.text, tag: n.id });
+      note.onclick = () => {
+        window.focus();
+        window.location.assign(noticePath(n));
+      };
+    }
   }
 
   /** Whether a step should offer to let this browser sign: Adena is in use and has no working key here. */
@@ -196,6 +278,9 @@ export class Services {
     await this.vault.delete(Services.knownKey(this.cfg.chainId));
     this.wallet.set({ status: "none", address: null, kind: null, signer: null, quick: null });
     this.notices.set({ value: null, error: null, loading: false });
+    this.seen.set(new Set());
+    this.browserNotify.set(false);
+    this.announced = null;
   }
 
   /** The store for one round, loading it the first time it is asked for. */
@@ -227,7 +312,9 @@ export class Services {
     if (!addr) return;
     this.notices.set((p) => ({ ...p, loading: true }));
     try {
-      this.notices.set({ value: await this.reads.notifications(addr), error: null, loading: false });
+      const value = await this.reads.notifications(addr);
+      this.notices.set({ value, error: null, loading: false });
+      void this.announce(value);
     } catch (e) {
       this.notices.set((p) => ({ value: p.value, error: asProblem(e), loading: false }));
     }

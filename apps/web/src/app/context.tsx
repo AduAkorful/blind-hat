@@ -43,9 +43,29 @@ export function useNotices(): Loaded<Notice[]> {
   );
   const addr = useWallet().address;
   useEffect(() => {
-    if (addr) void s.loadNotices();
+    // Every screen's top bar asks, so only read when nothing has been read yet.
+    const now = s.notices.get();
+    if (addr && !now.value && !now.loading) void s.loadNotices();
   }, [s, addr]);
   return v;
+}
+
+/** The ids of notices this wallet has looked at. */
+export function useSeen(): ReadonlySet<string> {
+  const s = useServices();
+  return useSyncExternalStore(
+    (l) => s.seen.subscribe(l),
+    () => s.seen.get(),
+  );
+}
+
+/** Whether browser notifications are on for this wallet. */
+export function useBrowserNotify(): boolean {
+  const s = useServices();
+  return useSyncExternalStore(
+    (l) => s.browserNotify.subscribe(l),
+    () => s.browserNotify.get(),
+  );
 }
 
 export interface Job<T> {
