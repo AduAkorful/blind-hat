@@ -150,6 +150,24 @@ describe("flows on a fake chain", () => {
     expect(await flows.holdsSecrets(b, chain.round(id))).toBe(true);
   });
 
+  it("still shows the recovery code when the first try failed after the secrets were saved", async () => {
+    const chain = new FakeChain();
+    const { h, id } = await newRound(chain);
+    await flows.invite(h, id, [addrs[0]!], 0, "x");
+    const a = appFor(chain, addrs[0]!);
+    let fail = true;
+    chain.before = (c) => {
+      if (c.func === "Join" && fail) {
+        fail = false;
+        throw new Problem("network", "The chain could not be reached.");
+      }
+    };
+    await expect(flows.register(a, id, "Anna", "")).rejects.toThrow();
+    const second = await flows.register(a, id, "Anna", "");
+    expect(second.recoveryCode).toMatch(/^BH1-/);
+    expect(await flows.myRecoveryCode(a, id)).toBe(second.recoveryCode);
+  });
+
   it("works a Join out again when the hat changed under it", async () => {
     const chain = new FakeChain();
     const { h, id } = await newRound(chain);

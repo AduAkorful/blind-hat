@@ -341,11 +341,13 @@ export async function register(app: App, id: number, name: string, wish: string,
   const who = app.wallet.address;
   checkText(name, LIMITS.name, "name", false);
   checkText(wish, LIMITS.wish, "wish", true);
-  let fresh = false;
+  // Whether this wallet is not in the round yet: only then is the code shown, even when an earlier try made the secret and failed to send.
+  let first = false;
   const tx = await hatChange(app, id, async (r) => {
     const t = await now(app);
     mustChangeHat(r);
     const m = memberOf(r, who);
+    first = !m;
     if (!m) {
       if (!r.invited.some((i) => i.addr === who)) refuse("This wallet is not invited to this round.");
       if (t > r.registerBy) refuse("Registration has closed.");
@@ -357,7 +359,6 @@ export async function register(app: App, id: number, name: string, wish: string,
     if (!secret) {
       secret = newRoundSecret(roundAt(app, id), t);
       await saveSecret(app.vault, secret);
-      fresh = true;
     }
     const salt = nextSalt(secret, m?.saltHash ?? "");
     const { hat, proof } = await app.jobs.join(ctxOf(app, r, who), app.reads.hat(r), secret, onProgress);
@@ -366,7 +367,12 @@ export async function register(app: App, id: number, name: string, wish: string,
   });
   await app.reads.remember(who, id);
   const secret = await needSecret(app.vault, roundAt(app, id));
-  return { tx, recoveryCode: fresh ? recoveryCode(secret) : null };
+  return { tx, recoveryCode: first ? recoveryCode(secret) : null };
+}
+
+/** The recovery code of the secrets this browser holds for a round, for a join that landed though the page said otherwise. */
+export async function myRecoveryCode(app: App, id: number): Promise<string> {
+  return recoveryCode(await needSecret(app.vault, roundAt(app, id)));
 }
 
 /** Mixes the hat again, which a wind-back or redraw asks of members whose card stayed in. */
