@@ -1,6 +1,7 @@
 import { type Recipient, flows } from "@blind-hat/client";
 import { useEffect, useState } from "react";
 import { useJob, useServices } from "../../app/context.tsx";
+import { Link } from "../../app/route.tsx";
 import { opensOf } from "../../app/stage.ts";
 import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
@@ -73,6 +74,9 @@ export function Opened({ round }: RoundProps) {
         {left > 0 && left <= 3 ? <Small center>Still to open: {o.waitingFor.join(", ")}.</Small> : null}
         <Small center>
           Everyone has until {dateLine(round.drawBy, { time: true })}. If someone misses it, {host} can draw again without them.
+        </Small>
+        <Small center>
+          Every opened card carries a proof. <Link to={`/r/${round.id}/check`}>Check it yourself</Link>
         </Small>
       </div>
     </Screen>

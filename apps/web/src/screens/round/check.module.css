@@ -1,0 +1,96 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--mute);
+  line-height: 28px;
+}
+
+.mark {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  transition:
+    background var(--t-mid) var(--ease),
+    color var(--t-mid) var(--ease);
+}
+
+.what {
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font: italic 400 19px / 28px var(--serif);
+  color: var(--text);
+}
+
+.time {
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.why {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.current .mark {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--hair);
+}
+
+.ok .mark {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ox-1);
+}
+
+.ok .name {
+  color: var(--cream);
+}
+
+.failed .mark {
+  border-color: var(--cream);
+  background: var(--cream);
+  color: var(--ox-1);
+}
+
+.failed .name,
+.failed .why {
+  color: var(--cream);
+}
+
+.unchecked .mark {
+  border-style: dashed;
+  color: var(--text);
+}
+
+.result {
+  margin: 0 0 6px;
+  font: italic 400 24px / 1.2 var(--serif);
+  color: var(--gold-hi);
+}
+
+.bad {
+  color: var(--cream);
+}

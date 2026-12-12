@@ -141,6 +141,9 @@ function BeforeStart({ round: r, refresh, now }: RoundProps) {
             </Button>
             <CalendarButton round={r} />
           </div>
+          <Small>
+            Every shuffle carries a proof. <Link to={`/r/${r.id}/check`}>Check it yourself</Link>
+          </Small>
           <Button kind="link" small onClick={() => setConfirm({ kind: "cancel" })}>
             Cancel the round
           </Button>
@@ -466,6 +469,9 @@ function Drawing({ round: r, refresh, now }: RoundProps) {
       side={
         <div className={s.stack}>
           <RoundDates round={r} />
+          <Small>
+            Every shuffle and every opened card carries a proof. <Link to={`/r/${r.id}/check`}>Check it yourself</Link>
+          </Small>
           {now < r.exchangeAt ? (
             <Button kind="link" small onClick={() => setCancel(true)}>
               Cancel the round

@@ -5,9 +5,6 @@ import { Screen } from "../ui/parts/Screen.tsx";
 import { WalletCorner } from "./WalletCorner.tsx";
 
 const NAMES: Partial<Record<Route["name"], string>> = {
-  practice: "Practice round",
-  new: "Start a hat",
-  check: "Check it yourself",
   me: "Your profile",
   notices: "Notices",
 };
