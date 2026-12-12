@@ -6,6 +6,11 @@
 #   scripts/upload-onyx <key-name>             the real upload
 #   ... --rehearsal                            also uploads a second copy of the realm with short waits
 #
+# Onyx parks every new package ("inert" code submission policy): an upload is accepted but
+# does nothing until one of the chain's approvers enables it, and the storage deposit is
+# charged then. So this script sends each package, notes it as awaiting approval, and goes
+# on; the birthday registration at the end only runs once the realm itself is live.
+#
 # The rehearsal copy lives at gno.land/r/<publisher>/rehearsal/blindhat/v1 and is for
 # playing a whole round in minutes, such as for a demo. Its waits are cut to a minute
 # or two (see below); it plays Secret Santa only, because the birthday design is drawn
@@ -79,6 +84,10 @@ if (( rehearsal )); then
 fi
 
 on_chain() { "$gnokey" query vm/qfile -data "$1" -remote "$remote" 2>&1 | grep -q '^data:'; }
+# Sent, and waiting for an approver to enable it.
+parked() { "$gnokey" query vm/qinertpaths -data "$1" -remote "$remote" 2>&1 | sed 's/^data: //' | grep -qxF "$1"; }
+# live, parked or absent
+state_of() { if on_chain "$1"; then echo live; elif parked "$1"; then echo parked; else echo absent; fi; }
 # The public node sometimes answers a query with an error; try a few times before giving up.
 balance() {
   local try out
@@ -104,11 +113,15 @@ for dir in "${order[@]}"; do
   n=$((n + 1))
   path=$(module_of "$bundle/$dir")
   size=$(bytes_of "$bundle/$dir")
-  if on_chain "$path"; then state="already on chain"; else state="to upload"; need=$((need + size * storage_ugnot_per_byte)); fi
+  case $(state_of "$path") in
+    live) state="already on chain" ;;
+    parked) state="sent, awaiting an approver" ;;
+    *) state="to upload"; need=$((need + size * storage_ugnot_per_byte)) ;;
+  esac
   printf '[%d/%d] %-26s %7s bytes  %s\n' "$n" "${#order[@]}" "$dir" "$size" "$state"
 done
 echo
-echo "Storage still to pay: $(( need / 1000000 )).$(printf '%02d' $(( need % 1000000 / 10000 ))) GNOT (calculated from the bytes; gas is extra and small)."
+echo "Storage still to pay: $(( need / 1000000 )).$(printf '%02d' $(( need % 1000000 / 10000 ))) GNOT (calculated from the bytes). Onyx charges it when an approver enables each package, not at upload; the upload itself costs only its fee."
 # A margin for gas, which the dry run cannot measure without a signature.
 if (( bal < need + 2000000 )); then
   echo "The balance may not cover this. A rerun resumes where it stops." >&2
@@ -158,16 +171,38 @@ n=0
 for dir in "${order[@]}"; do
   n=$((n + 1))
   path=$(module_of "$bundle/$dir")
-  if on_chain "$path"; then
-    echo "[$n/${#order[@]}] $dir: already on chain"
-    continue
-  fi
+  case $(state_of "$path") in
+    live) echo "[$n/${#order[@]}] $dir: already on chain"; continue ;;
+    parked) echo "[$n/${#order[@]}] $dir: sent already, awaiting an approver"; continue ;;
+  esac
   echo -n "[$n/${#order[@]}] $dir: "
-  send addpkg -pkgdir "$bundle/$dir" -pkgpath "$path" || { echo "Upload of $dir failed." >&2; exit 1; }
-  [[ $dir == blindhat ]] && realm_height=$last_height
-  for _ in $(seq 1 20); do on_chain "$path" && break; sleep 3; done
-  on_chain "$path" || { echo "$path was sent but is not readable yet. Wait, then run this again." >&2; exit 1; }
+  if ! send addpkg -pkgdir "$bundle/$dir" -pkgpath "$path"; then
+    # A large upload can outlast the public node's wait for the block even though it lands afterwards.
+    # Look for it for a while before calling it a failure.
+    echo "  the node did not answer in time; checking whether it landed..." >&2
+    landed=""
+    for _ in $(seq 1 30); do [[ $(state_of "$path") != absent ]] && { landed=1; break; }; sleep 4; done
+    [[ -n $landed ]] || { echo "Upload of $dir failed. Run this again to resume." >&2; exit 1; }
+  fi
+  [[ $dir == blindhat ]] && realm_height=${last_height:-}
+  # It shows as live (an approver enabled it quickly) or as awaiting approval; either way it was received.
+  seen=""
+  for _ in $(seq 1 20); do [[ $(state_of "$path") != absent ]] && { seen=1; break; }; sleep 3; done
+  [[ -n $seen ]] || { echo "$path was sent but is neither live nor awaiting approval. Wait, then run this again." >&2; exit 1; }
 done
+
+echo
+waiting=0
+for dir in "${order[@]}"; do
+  path=$(module_of "$bundle/$dir")
+  [[ $(state_of "$path") == parked ]] && { waiting=$((waiting + 1)); echo "  awaiting approval: $path"; }
+done
+if (( waiting )); then
+  echo
+  echo "$waiting package(s) wait for an approver on Onyx (vm:p:pkg_approvers). Do not change their source or send them again:"
+  echo "an approval names the hash of the exact files. Run this script again once they are enabled to register the birthday design."
+  exit 0
+fi
 
 # The birthday occasion and its design, which the realm's publisher adds after launch.
 designs=$("$gnokey" query vm/qrender -data "$realm:api/designs" -remote "$remote" 2>&1 || true)
