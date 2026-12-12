@@ -73,4 +73,6 @@ export {
   redrawRiskLine,
   roundCalendar,
   shareText,
+  treeShareText,
+  awardShareText,
 } from "./extras.ts";

@@ -25,6 +25,8 @@ import {
   saltIndex,
   secretsOf,
   shareText,
+  treeShareText,
+  awardShareText,
   timingFrom,
 } from "../src/index.ts";
 import { bytesToHex, sha256 } from "./util.ts";
@@ -168,6 +170,12 @@ describe("small pieces", () => {
     expect(shareText("joined", r, "u")).toContain("2 of us");
     expect(shareText("detective", r, "u")).toContain("my secret giver");
     expect(shareText("detective", r, "u", "Santa")).toContain("my Santa");
+  });
+
+  it("words a tree and an award share without naming anyone", () => {
+    expect(treeShareText(3, "https://x")).toBe("My tree on Blind Hat: 3 ornaments from gift draws nobody could peek at. https://x");
+    expect(treeShareText(1, "u")).toContain("1 ornament ");
+    expect(awardShareText("Detective", "u")).toBe("I earned the Detective award on Blind Hat. u");
   });
 
   it("previews the pots and the redraw risk", () => {
