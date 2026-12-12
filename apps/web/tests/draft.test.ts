@@ -164,6 +164,16 @@ describe("draftFrom", () => {
     expect(d.registerBy).toBe(defaultDates(NOW).registerBy);
   });
 
+  it("starts the hat for whoever runs it again, keeping the old host as a guest", () => {
+    const d = draftFrom(old, NOW, A);
+    expect(walletsOf(d.wallets).valid).toEqual([HOST, C]);
+    expect(d.me).toBe(true);
+    // A member who was out of the old round is the host of the new one and not in the hat.
+    const stranger = draftFrom({ ...old, host: HOST, members: [m(HOST), m(A)] } as unknown as RoundView, NOW, C);
+    expect(stranger.me).toBe(false);
+    expect(walletsOf(stranger.wallets).valid).toEqual([HOST, A]);
+  });
+
   it("keeps everyone invited to a cancelled round", () => {
     const cancelled = { ...old, cancelled: true, members: [m(A)], invited: [{ addr: HOST, via: "wallet" }, { addr: A, via: "wallet" }, { addr: B, via: "link" }] } as unknown as RoundView;
     const d = draftFrom(cancelled, NOW);

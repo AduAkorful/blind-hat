@@ -40,6 +40,7 @@ const NEXT: Record<Step, string> = { round: "Next: people", people: "Next: fees 
 export function NewHat({ from }: { from: number | null }) {
   const sv = useServices();
   const now = useNow(60_000);
+  const me = useWallet().address;
   const list = useRead("designs", () => sv.reads.designs());
   const source = useRead(from ? `round:${from}` : null, () => sv.reads.round(from!));
   const key = `blindhat:draft:${from ?? "new"}`;
@@ -52,8 +53,8 @@ export function NewHat({ from }: { from: number | null }) {
   // The form starts once the occasions are known, and from the old round when running one again.
   useEffect(() => {
     if (draft || !list.value || (from && !source.value)) return;
-    setDraft(from && source.value ? draftFrom(source.value, now) : newDraft(now, list.value.occasions[0]?.key ?? ""));
-  }, [draft, list.value, source.value, from, now]);
+    setDraft(from && source.value ? draftFrom(source.value, now, me ?? undefined) : newDraft(now, list.value.occasions[0]?.key ?? ""));
+  }, [draft, list.value, source.value, from, now, me]);
 
   useEffect(() => {
     if (made) store(key, null);

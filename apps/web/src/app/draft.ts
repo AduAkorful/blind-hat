@@ -188,9 +188,10 @@ export function newRoundOf(d: Draft, gasPot: bigint): NewRound {
  * new dates. A cancelled round never got that far, so its people are everyone
  * who was in or invited.
  */
-export function draftFrom(r: RoundView, now: number): Draft {
+export function draftFrom(r: RoundView, now: number, me: string = r.host): Draft {
   const stayed = r.members.filter((m) => m.out === "").map((m) => m.addr);
   const people = r.cancelled ? [...new Set([...stayed, ...r.invited.map((i) => i.addr)])] : stayed;
+  // Whoever starts the new hat is its host: the old host is a guest again if they played.
   const { budget, rules } = splitRules(r.rules);
   return {
     ...newDraft(now, r.occasion),
@@ -200,8 +201,8 @@ export function draftFrom(r: RoundView, now: number): Draft {
     budget,
     rules,
     reveal: r.revealAt !== 0,
-    wallets: people.filter((a) => a !== r.host).join("\n"),
-    me: people.includes(r.host),
+    wallets: people.filter((a) => a !== me).join("\n"),
+    me: people.includes(me),
     starter: gnotText(BigInt(r.starter)),
     detective: "",
   };

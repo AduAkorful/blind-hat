@@ -1,7 +1,7 @@
 import type { RoundView } from "@blind-hat/chain";
 import { flows, linkKeyHex, parseLink } from "@blind-hat/client";
 import type { LinkKey } from "@blind-hat/crypto";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNow, useRead, useRound, useServices, useWallet } from "../../app/context.tsx";
 import { Link } from "../../app/route.tsx";
 import { type Stage, stageOf } from "../../app/stage.ts";
@@ -74,6 +74,13 @@ function Round({ round, link, refresh }: { round: RoundView; link: string | null
   const holds = useRead(ready && needsSecret(stage) ? `holds:${w.address}:${round.id}:${round.step}:${round.redraws}` : null, () =>
     flows.holdsSecrets(sv.app(), round),
   );
+
+  // A hat this wallet is part of is listed in "Your hats", even without the checking service.
+  const mine = w.address;
+  const involved = mine !== null && (round.host === mine || round.members.some((m) => m.addr === mine) || round.invited.some((i) => i.addr === mine) || round.requests.some((q) => q.addr === mine));
+  useEffect(() => {
+    if (mine && involved) void sv.reads.remember(mine, round.id);
+  }, [sv, mine, involved, round.id]);
 
   const props: RoundProps = { round, words: occasionWords(round.occasion), refresh, now };
 
