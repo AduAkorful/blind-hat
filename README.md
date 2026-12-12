@@ -24,7 +24,7 @@ In development. Nothing is deployed yet.
 | `apps/web` | The app |
 | `apps/backend` | Checks every change to the hat as it lands and flags cheats, indexes rounds, works out notifications, relays link requests. It holds no secrets of the draw |
 | `apps/check` | `blindhat-check`: verify a round yourself from the public record |
-| `scripts` | Realm tests and the deployable bundle |
+| `scripts` | Realm tests, the deployable bundle and the Onyx upload |
 | `docs` | How the parts fit together |
 
 The TypeScript and Gno versions of the crypto and the ornament must agree byte for byte. Tests on both sides share the same vectors.
@@ -43,6 +43,7 @@ Use Node 22.18 or newer and the official **Gno v1.8.0-rc.1** tools ([release](ht
 | Run the backend | `npm run dev -w @blind-hat/backend` |
 | Realm tests and lint | `GNO=… GNOROOT=… scripts/test-realms` |
 | Deployable realms for a publisher | `scripts/prepare-realms <publisher-address> <out-dir>` |
+| Upload to Onyx (see what it would cost first) | `scripts/upload-onyx <key-name> --dry-run`, then without `--dry-run` |
 
 ### Check a round yourself
 

@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Uploads Blind Hat's realms to Onyx under your publisher key, then registers the
+# birthday occasion and design.
+#
+#   scripts/upload-onyx <key-name> --dry-run   what would be sent, and what it would cost; signs nothing
+#   scripts/upload-onyx <key-name>             the real upload
+#
+# The key must be in your local gnokey. The real run asks for its passphrase once
+# and keeps it in memory only. Safe to run again: packages already on chain and a
+# design already registered are skipped, and it stops at the first failure.
+#
+# Environment (all optional): GNOKEY (the gnokey binary), ONYX_RPC, ONYX_CHAIN.
+set -euo pipefail
+
+key=${1:-}
+mode=${2:-}
+if [[ -z $key || ( -n $mode && $mode != --dry-run ) || $# -gt 2 ]]; then
+  echo "Usage: scripts/upload-onyx <key-name> [--dry-run]" >&2
+  exit 2
+fi
+dry=0
+[[ $mode == --dry-run ]] && dry=1
+
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+gnokey=${GNOKEY:-$(command -v gnokey || true)}
+[[ -x ${gnokey:-} ]] || { echo "gnokey not found. Set GNOKEY to the pinned v1.8.0-rc.1 binary." >&2; exit 1; }
+remote=${ONYX_RPC:-https://rpc.onyx.testnets.gno.land:443}
+chain=${ONYX_CHAIN:-onyx-1}
+
+# Onyx's prices, read from the chain on 2026-12-12: one ugnot per thousand gas, 100 ugnot per stored byte.
+storage_ugnot_per_byte=100
+
+address_of() {
+  "$gnokey" list 2>/dev/null | awk -v name="$1" '$2 == name { found = 1 } found && /addr:/ { for (i = 1; i <= NF; i++) if ($i == "addr:") { print $(i + 1); exit } }' | tr -d ','
+}
+publisher=$(address_of "$key")
+[[ $publisher =~ ^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$ ]] || { echo "Key '$key' is not in gnokey." >&2; exit 1; }
+
+# A fresh bundle for this publisher, so it can never be stale.
+bundle=$(mktemp -d)/bundle
+trap 'rm -rf -- "$(dirname -- "$bundle")"' EXIT
+"$repo/scripts/prepare-realms" "$publisher" "$bundle" >/dev/null
+
+module_of() { sed -nE 's|^module = "([^"]+)"$|\1|p' "$1/gnomod.toml"; }
+bytes_of() { cat "$1"/*.gno "$1"/gnomod.toml | wc -c | tr -d ' '; }
+# Each package needs the ones before it.
+order=(lib/ornament lib/design lib/bhcrypto designs/secretsanta2026 designs/awards2026 blindhat designs/birthday2026)
+
+on_chain() { "$gnokey" query vm/qfile -data "$1" -remote "$remote" 2>&1 | grep -q '^data:'; }
+balance() { "$gnokey" query "bank/balances/$1" -remote "$remote" 2>/dev/null | sed -nE 's/^data: "([0-9]*)ugnot"$/\1/p'; }
+
+realm=$(module_of "$bundle/blindhat")
+birthday=$(module_of "$bundle/designs/birthday2026")
+[[ $realm == "gno.land/r/$publisher/blindhat/v1" ]] || { echo "The bundle's realm path is $realm, not under $publisher." >&2; exit 1; }
+
+echo "Publisher $key: $publisher"
+bal=$(balance "$publisher"); bal=${bal:-0}
+echo "Balance: $(( bal / 1000000 )) GNOT"
+echo
+need=0
+n=0
+for dir in "${order[@]}"; do
+  n=$((n + 1))
+  path=$(module_of "$bundle/$dir")
+  size=$(bytes_of "$bundle/$dir")
+  if on_chain "$path"; then state="already on chain"; else state="to upload"; need=$((need + size * storage_ugnot_per_byte)); fi
+  printf '[%d/%d] %-26s %7s bytes  %s\n' "$n" "${#order[@]}" "$dir" "$size" "$state"
+done
+echo
+echo "Storage still to pay: $(( need / 1000000 )).$(printf '%02d' $(( need % 1000000 / 10000 ))) GNOT (calculated from the bytes; gas is extra and small)."
+# A margin for gas, which the dry run cannot measure without a signature.
+if (( bal < need + 2000000 )); then
+  echo "The balance may not cover this. A rerun resumes where it stops." >&2
+  (( dry )) || { read -rp "Continue anyway? [y/N] " go; [[ $go == y || $go == Y ]] || exit 1; }
+fi
+if (( dry )); then
+  echo "Dry run: nothing was signed or sent."
+  exit 0
+fi
+
+read -rsp "Passphrase for $key: " pass; echo
+
+# Simulates first for the gas, then broadcasts with a fifth more and a fee at the chain's price.
+# A signature refused for its sequence means the previous transaction was not counted yet: wait and retry.
+maketx() {
+  local out try
+  for try in 1 2 3 4 5; do
+    if out=$(printf '%s\n' "$pass" | "$gnokey" maketx "$@" -chainid "$chain" -remote "$remote" -insecure-password-stdin "$key" 2>&1); then
+      printf '%s\n' "$out"; return 0
+    fi
+    grep -q "signature verification failed\|unauthorized error" <<<"$out" && [[ $try -lt 5 ]] || { printf '%s\n' "$out"; return 1; }
+    sleep 4
+  done
+}
+
+last_height=""
+send() {
+  local sim used wanted price per fee out
+  sim=$(maketx "$@" -gas-wanted 3000000000 -gas-fee 3000000ugnot -simulate only -broadcast) || {
+    echo "$sim" | grep -vE '^\s+[0-9]+ ' | head -20 >&2; return 1; }
+  used=$(echo "$sim" | sed -nE 's/^GAS USED: *([0-9]+).*/\1/p' | head -1)
+  [[ -n $used && $used -gt 0 ]] || { echo "$sim" | head -20 >&2; return 1; }
+  wanted=$(( used * 6 / 5 + 1000000 ))
+  price=$("$gnokey" query auth/gasprice -remote "$remote" 2>/dev/null | tr -d ' ",')
+  per=$(sed -nE 's/^gas:([0-9]+)$/\1/p' <<<"$price"); price=$(sed -nE 's/^price:([0-9]+)ugnot$/\1/p' <<<"$price")
+  per=${per:-1000}; price=${price:-1}
+  fee=$(( (wanted * price + per - 1) / per ))
+  out=$(maketx "$@" -gas-wanted "$wanted" -gas-fee "${fee}ugnot" -broadcast) || {
+    echo "$out" | grep -vE '^\s+[0-9]+ ' | head -20 >&2; return 1; }
+  echo "$out" | grep -E 'GAS USED|STORAGE FEE|TX HASH' | tr -s ' ' | tr '\n' ' '; echo
+  last_height=$(echo "$out" | sed -nE 's/^HEIGHT: *([0-9]+).*/\1/p' | head -1)
+  sleep 4 # one more block, so the next signature sees this one counted
+}
+
+realm_height=""
+n=0
+for dir in "${order[@]}"; do
+  n=$((n + 1))
+  path=$(module_of "$bundle/$dir")
+  if on_chain "$path"; then
+    echo "[$n/${#order[@]}] $dir: already on chain"
+    continue
+  fi
+  echo -n "[$n/${#order[@]}] $dir: "
+  send addpkg -pkgdir "$bundle/$dir" -pkgpath "$path" || { echo "Upload of $dir failed." >&2; exit 1; }
+  [[ $dir == blindhat ]] && realm_height=$last_height
+  for _ in $(seq 1 20); do on_chain "$path" && break; sleep 3; done
+  on_chain "$path" || { echo "$path was sent but is not readable yet. Wait, then run this again." >&2; exit 1; }
+done
+
+# The birthday occasion and its design, which the realm's publisher adds after launch.
+designs=$("$gnokey" query vm/qrender -data "$realm:api/designs" -remote "$remote" 2>&1 || true)
+if grep -q 'birthday-2026' <<<"$designs"; then
+  echo "birthday: already registered"
+else
+  echo -n "AddOccasion birthday: "
+  grep -qE 'key[^a-z]{1,8}birthday[^-a-z0-9]' <<<"$designs" && echo "(already there)" || send call -pkgpath "$realm" -func AddOccasion -args birthday -args Birthday
+  echo -n "AddDesign birthday-2026: "
+  send call -pkgpath "$realm" -func AddDesign -args birthday-2026 -args "$birthday" -args keepsake -args birthday -args 0 -args 0
+  echo -n "SetDefaultDesign birthday: "
+  send call -pkgpath "$realm" -func SetDefaultDesign -args birthday -args birthday-2026
+fi
+
+echo
+echo "Done."
+echo "  Realm:        $realm"
+[[ -n $realm_height ]] && echo "  Uploaded at:  block $realm_height (use it as START_HEIGHT for the checking service)"
+echo "  Design realm: $birthday"
+echo "  gnoweb:       https://onyx.testnets.gno.land/r/$publisher/blindhat/v1"
