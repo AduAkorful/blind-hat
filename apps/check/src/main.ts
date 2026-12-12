@@ -3,9 +3,9 @@
 // record, and prints the Flag call that proves anything that fails.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BlockReader, NoRound, Rpc, blockSource, checkRound, readRound, roundRef } from "@blind-hat/chain";
+import { BlockReader, NoRound, Rpc, blockSource, checkRound, flagCall, readRound, roundRef } from "@blind-hat/chain";
 import { type Options, USAGE, UsageError, parseArgs } from "./args.ts";
-import { FLAG_GAS, exitCode, flagCall, gnokeyLine, line, summary, toJson } from "./report.ts";
+import { FLAG_GAS, exitCode, gnokeyLine, line, summary, toJson } from "./report.ts";
 
 async function run(o: Options): Promise<number> {
   const rpc = new Rpc(o.rpc);
@@ -27,7 +27,7 @@ async function run(o: Options): Promise<number> {
     mkdirSync(o.evidence, { recursive: true });
     console.log("");
     for (const r of failing) {
-      const call = flagCall(report, r);
+      const call = flagCall(report.round.id, r);
       if (!call) {
         console.log(`no flag can prove this one: ${r.finding!.why}`);
         continue;

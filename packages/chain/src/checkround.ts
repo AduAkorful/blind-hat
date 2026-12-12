@@ -4,7 +4,7 @@
 import { type RoundRef, fromBase64 } from "@blind-hat/crypto";
 import { type Finding, HatBook, checkChange, checkOpen, fromHex, hatHashBytes } from "./check.ts";
 import { type ChangeTx, type BlockReader, findChangeTx, findOpenTx } from "./fetch.ts";
-import type { ChangeView, MemberView, RoundView } from "./realm.ts";
+import { type ChangeView, type MemberView, type RoundView, flagArgs, flagOpenArgs } from "./realm.ts";
 
 /** Where the transaction bytes come from. */
 export interface TxSource {
@@ -66,9 +66,10 @@ export const hasStarted = (r: RoundView): boolean => r.startedAt !== 0;
 /**
  * Fills a hat book with every hat the live changes built on, and the hat a
  * waiting wind-back needs. Each is the hat some earlier change made, or the
- * empty hat. Fetches only the transactions it needs.
+ * empty hat. Fetches only the transactions it needs. A transaction that can't
+ * be read throws, unless `onMissing` takes the error and the rest goes on.
  */
-export async function fillHatBook(ref: RoundRef, round: RoundView, source: TxSource): Promise<HatBook> {
+export async function fillHatBook(ref: RoundRef, round: RoundView, source: TxSource, onMissing?: (c: ChangeView, e: unknown) => void): Promise<HatBook> {
   const book = new HatBook(ref);
   const need = new Set(round.live.map((c) => c.before));
   if (round.waiting && round.want) need.add(round.want);
@@ -78,8 +79,13 @@ export async function fillHatBook(ref: RoundRef, round: RoundView, source: TxSou
     if (need.size === 0) break;
     if (!need.has(c.after) || seen.has(c.step)) continue;
     seen.add(c.step);
-    const t = await source.change(c);
-    if (book.add(t.hat) === c.after) need.delete(c.after);
+    try {
+      const t = await source.change(c);
+      if (book.add(t.hat) === c.after) need.delete(c.after);
+    } catch (e) {
+      if (!onMissing) throw e;
+      onMissing(c, e);
+    }
   }
   return book;
 }
@@ -94,7 +100,8 @@ export async function checkRound(
   source: TxSource,
   onResult?: (r: ChangeResult | OpenResult) => void,
 ): Promise<RoundReport> {
-  const book = await fillHatBook(ref, round, source);
+  // One transaction a node can't give back leaves only the checks that need it undone.
+  const book = await fillHatBook(ref, round, source, () => {});
   const byAddr = new Map(round.members.map((m) => [m.addr, m]));
   const changes: ChangeResult[] = [];
   for (const c of [...round.live].sort((a, b) => a.step - b.step)) {
@@ -142,6 +149,17 @@ export async function checkRound(
   const restore = round.waiting && round.want ? book.get(round.want) : undefined;
   if (restore) report.restoreHat = restore;
   return report;
+}
+
+/** The realm call that proves a finding, or null when no call can. */
+export function flagCall(round: number, r: ChangeResult | OpenResult): { func: "Flag" | "FlagOpen"; args: string[] } | null {
+  if ("change" in r) {
+    if (r.finding?.kind !== "flag" || !r.evidence) return null;
+    const e = r.evidence;
+    return { func: "Flag", args: flagArgs(round, r.change.step, r.finding.part, r.finding.k, e.before, e.proof, e.after) };
+  }
+  if (r.finding?.kind !== "flagOpen" || !r.pieces) return null;
+  return { func: "FlagOpen", args: flagOpenArgs(round, r.member.addr, r.finding.k, r.pieces) };
 }
 
 /** True when every check ran and passed. */

@@ -1,6 +1,6 @@
 // Turning a round report into lines, JSON, and the Flag call that proves a
 // finding. Kept apart from main.ts so it can be tested without a chain.
-import { type ChangeResult, type OpenResult, type RoundReport, flagArgs, flagOpenArgs, reportClean } from "@blind-hat/chain";
+import { type ChangeResult, type OpenResult, type RoundReport, flagCall, reportClean } from "@blind-hat/chain";
 
 /** The most gas a flag is given: the largest measured upheld flag at 100 people was 385M. */
 export const FLAG_GAS = 1_000_000_000n;
@@ -14,18 +14,6 @@ export function line(r: ChangeResult | OpenResult): string {
   const what = isChange(r) ? `step ${String(r.change.step).padEnd(4)} ${r.change.kind.padEnd(5)} ${r.change.who}` : `open      ${"".padEnd(5)} ${r.member.addr}`;
   const status = r.error ? `ERROR ${r.error}` : r.finding ? `FAIL  ${r.finding.why}` : "ok";
   return `${what}  ${status}  (${secs(r.ms)})`;
-}
-
-/** The realm call that proves a finding, or null when no call can. */
-export function flagCall(report: RoundReport, r: ChangeResult | OpenResult): { func: "Flag" | "FlagOpen"; args: string[] } | null {
-  const id = report.round.id;
-  if (isChange(r)) {
-    if (r.finding?.kind !== "flag" || !r.evidence) return null;
-    const e = r.evidence;
-    return { func: "Flag", args: flagArgs(id, r.change.step, r.finding.part, r.finding.k, e.before, e.proof, e.after) };
-  }
-  if (r.finding?.kind !== "flagOpen" || !r.pieces) return null;
-  return { func: "FlagOpen", args: flagOpenArgs(id, r.member.addr, r.finding.k, r.pieces) };
 }
 
 export interface CallLine {
@@ -86,7 +74,7 @@ export function exitCode(report: RoundReport): 0 | 1 | 2 {
 
 /** The report as JSON, with each finding's call arguments inline. */
 export function toJson(report: RoundReport): unknown {
-  const call = (r: ChangeResult | OpenResult) => flagCall(report, r);
+  const call = (r: ChangeResult | OpenResult) => flagCall(report.round.id, r);
   return {
     round: report.round.id,
     phase: report.round.phase,

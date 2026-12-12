@@ -100,6 +100,7 @@ export {
   type TxSource,
   blockSource,
   checkRound,
+  flagCall,
   fillHatBook,
   hasStarted,
   reportClean,

@@ -1,7 +1,7 @@
-import { type ChangeView, type MemberView, type RoundReport, TEST1, realmPath } from "@blind-hat/chain";
+import { type ChangeView, type MemberView, type RoundReport, TEST1, flagCall, realmPath } from "@blind-hat/chain";
 import { describe, expect, it } from "vitest";
 import { UsageError, parseArgs } from "../src/args.ts";
-import { exitCode, flagCall, gnokeyLine, line, summary, toJson } from "../src/report.ts";
+import { exitCode, gnokeyLine, line, summary, toJson } from "../src/report.ts";
 
 describe("parseArgs", () => {
   it("defaults to gnodev's test1 deployment", () => {
@@ -71,7 +71,7 @@ describe("report", () => {
   });
   it("builds the Flag call and a gnokey line that reads the long arguments from files", () => {
     const r = report();
-    const call = flagCall(r, r.changes[1]!)!;
+    const call = flagCall(r.round.id, r.changes[1]!)!;
     expect(call.func).toBe("Flag");
     expect(call.args.slice(0, 4)).toEqual(["3", "1", "mix", "9"]);
     const l = gnokeyLine(call, { realm: realmPath(TEST1), rpc: "http://127.0.0.1:26657", chainId: "dev", dir: "ev", prefix: "step-1", feeUgnot: 1_000_000n });
@@ -80,7 +80,7 @@ describe("report", () => {
     expect(l.command).toContain(`-args "$(cat ev/step-1-arg5.b64)"`);
     expect(l.command).toContain("-args mix");
     expect(l.command).toContain("-gas-fee 1000000ugnot");
-    expect(flagCall(r, r.changes[0]!)).toBeNull();
+    expect(flagCall(r.round.id, r.changes[0]!)).toBeNull();
   });
   it("puts the call arguments in the JSON", () => {
     const j = toJson(report()) as { clean: boolean; changes: { call: { args: string[] } | null }[] };
