@@ -1,0 +1,25 @@
+.details {
+  width: 100%;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--mute);
+}
+
+.details summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-hi);
+  cursor: pointer;
+}
+
+.message {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  background: var(--shade);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  text-align: left;
+  overflow-wrap: anywhere;
+}

@@ -2,6 +2,7 @@ import { type ComponentType, Suspense, lazy, useEffect, useRef } from "react";
 import { useRoute } from "./app/route.tsx";
 import type { Route } from "./app/routes.ts";
 import { Toasts } from "./ui/parts/Toast.tsx";
+import { CrashGuard } from "./screens/Crash.tsx";
 import { Home } from "./screens/Home.tsx";
 import { Missing } from "./screens/Missing.tsx";
 import { Later } from "./screens/Later.tsx";
@@ -13,7 +14,7 @@ import { NewHat } from "./screens/host/NewHat.tsx";
 // Both are left out of production builds: `import.meta.env.DEV` is false there,
 // so the bundler drops the branch and never emits the chunks.
 const Parts: ComponentType | null = import.meta.env.DEV ? lazy(() => import("./screens/Parts.tsx")) : null;
-// The practice round loads the ornament designs and the checker only when someone plays it.
+// Pages most visits never open load when they are asked for.
 const PracticeScreen = lazy(() => import("./screens/practice/Practice.tsx").then((m) => ({ default: m.PracticeScreen })));
 const TestKeys: ComponentType | null =
   import.meta.env.DEV && import.meta.env.VITE_TEST_KEYS === "1" ? lazy(() => import("./app/TestKeys.tsx")) : null;
@@ -72,7 +73,9 @@ export function App() {
       <a className="skip" href="#main">
         Skip to the page
       </a>
-      <Suspense fallback={null}>{screenFor(route)}</Suspense>
+      <CrashGuard at={route}>
+        <Suspense fallback={null}>{screenFor(route)}</Suspense>
+      </CrashGuard>
       <Toasts />
       {TestKeys ? (
         <Suspense fallback={null}>

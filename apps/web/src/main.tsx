@@ -7,6 +7,7 @@ import { type SignerKind, configFromEnv } from "@blind-hat/client";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { LastGuard } from "./screens/Crash.tsx";
 import { ServicesProvider } from "./app/context.tsx";
 import { Services } from "./app/services.ts";
 import { workerJobs } from "./platform/jobs.ts";
@@ -31,9 +32,11 @@ boot().then(
   (services) =>
     root.render(
       <StrictMode>
-        <ServicesProvider services={services}>
-          <App />
-        </ServicesProvider>
+        <LastGuard>
+          <ServicesProvider services={services}>
+            <App />
+          </ServicesProvider>
+        </LastGuard>
       </StrictMode>,
     ),
   (e: unknown) => {

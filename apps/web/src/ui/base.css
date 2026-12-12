@@ -88,6 +88,21 @@ h1[tabindex="-1"]:focus {
   color: var(--cream);
 }
 
+.boot-error h1 {
+  margin: 0;
+  font: 400 var(--fs-h1) / 1.1 var(--serif);
+}
+
+.boot-error button {
+  min-height: var(--tap);
+  padding: 0 20px;
+  border: 1px solid var(--gold);
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  cursor: pointer;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

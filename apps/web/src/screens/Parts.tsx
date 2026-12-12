@@ -56,6 +56,8 @@ export default function Parts() {
   const [broken, setBroken] = useState(false);
   const [pips, setPips] = useState(0);
   const [sheet, setSheet] = useState(false);
+  const [crash, setCrash] = useState(false);
+  if (crash) throw new Error("A part broke on purpose");
 
   useEffect(() => {
     const t = setInterval(() => setPips((n) => (n >= 80 ? 0 : n + 1)), 120);
@@ -125,6 +127,11 @@ export default function Parts() {
             Keep them in
           </Button>
         </Sheet>
+      </Section>
+      <Section title="Crash screen">
+        <Button kind="secondary" onClick={() => setCrash(true)}>
+          Break this page
+        </Button>
       </Section>
     </Screen>
   );
