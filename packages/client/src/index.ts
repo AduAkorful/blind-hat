@@ -56,6 +56,7 @@ export { type Chain, Reads } from "./reads.ts";
 export { type Listener, type WatchOptions, Store, watch } from "./store.ts";
 export { type Notice, type NoticeKind, awardNotices, isDetective, notices, roundNotices } from "./notify.ts";
 export { type KeptLink, keepLinks, keptLinks, linkKeyHex, linkUrl, parseLink, roundPath } from "./links.ts";
+export { type Claimable, type TreeOrnament, MIN_SHARED, claimable, groupOf, treeOf } from "./returning.ts";
 export * as flows from "./flows.ts";
 export { type App, type Dates, type Invited, type NewRound, type Recipient, type Registered, LIMITS, startProblem } from "./flows.ts";
 export { awardPicture, chainPicturePath, draw, keepsakePicture, parseInput, qevalTokens } from "./pictures.ts";

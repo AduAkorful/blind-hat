@@ -135,6 +135,18 @@ export class Reads {
       }));
   }
 
+  /** The wallet's rounds in full, a few at a time; a round that cannot be read is counted, not fatal. */
+  async walletRoundViews(wallet: string): Promise<{ rounds: RoundView[]; failed: number }> {
+    const list = await this.walletRounds(wallet);
+    const views: (RoundView | null)[] = new Array(list.length).fill(null);
+    let next = 0;
+    const worker = async () => {
+      for (let i = next++; i < list.length; i = next++) views[i] = await this.round(list[i]!.id).catch(() => null);
+    };
+    await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker));
+    return { rounds: views.filter((r): r is RoundView => r !== null), failed: views.filter((r) => r === null).length };
+  }
+
   /** The wallet's notices: from the service, else worked out here from the rounds this browser knows. */
   async notifications(wallet: string): Promise<Notice[]> {
     if (this.backend) {
