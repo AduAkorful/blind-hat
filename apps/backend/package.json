@@ -14,6 +14,7 @@
     "@blind-hat/chain": "*",
     "@blind-hat/client": "*",
     "@blind-hat/crypto": "*",
-    "@blind-hat/ornament": "*"
+    "@blind-hat/ornament": "*",
+    "surrealdb": "^2.2.2"
   }
 }
