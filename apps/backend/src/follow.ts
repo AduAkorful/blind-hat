@@ -3,7 +3,7 @@
 // the realm's own JSON.
 import { NoRound, type Rpc, readRound, realmCalls, touchedRounds } from "@blind-hat/chain";
 import type { Log } from "./checker.ts";
-import type { Store } from "./db.ts";
+import type { Store } from "./store.ts";
 
 /** Blocks read before the touched rounds are refreshed, while catching up. */
 const BATCH = 100;
@@ -17,6 +17,8 @@ export class Follower {
   private readonly startHeight: number;
   private readonly log: Log;
   private lastSweep = 0;
+  /** The height processed so far, kept here so status can read it without waiting on the store. */
+  height: number;
   tip = 0;
 
   constructor(rpc: Rpc, store: Store, realm: string, startHeight: number, log: Log) {
@@ -24,12 +26,13 @@ export class Follower {
     this.store = store;
     this.realm = realm;
     this.startHeight = startHeight;
+    this.height = startHeight - 1;
     this.log = log;
   }
 
-  /** The height processed so far. */
-  get height(): number {
-    return this.store.cursor() ?? this.startHeight - 1;
+  /** Picks up where the saved cursor left off, or at the start height. */
+  async start(): Promise<void> {
+    this.height = (await this.store.cursor()) ?? this.startHeight - 1;
   }
 
   /**
@@ -45,21 +48,19 @@ export class Follower {
       const block = await this.rpc.block(h);
       const calls = realmCalls(block, this.realm);
       const ids = touchedRounds(block, this.realm);
-      this.store.tx(() => {
-        this.store.addCalls(calls);
-        this.store.setCursor(h);
-      });
+      await this.store.commitBlock(calls, h);
+      this.height = h;
       for (const id of ids) touched.add(id);
     }
     const now = Math.floor(Date.now() / 1000);
     if (now - this.lastSweep >= REFRESH_SECONDS) {
-      for (const id of this.store.activeRoundIds()) touched.add(id);
+      for (const id of await this.store.activeRoundIds()) touched.add(id);
       this.lastSweep = now;
     }
     const refreshed: number[] = [];
     for (const id of [...touched].sort((a, b) => a - b)) {
       try {
-        this.store.putRound(await readRound(this.rpc, this.realm, id), to);
+        await this.store.putRound(await readRound(this.rpc, this.realm, id), to);
         refreshed.push(id);
       } catch (e) {
         if (!(e instanceof NoRound)) this.log.warn(`round ${id}: refresh failed: ${(e as Error).message}`);

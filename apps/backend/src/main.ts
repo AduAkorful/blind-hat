@@ -6,7 +6,9 @@ import { existsSync } from "node:fs";
 import { Rpc, type Sender, senderAddress } from "@blind-hat/chain";
 import { Checker, type Log } from "./checker.ts";
 import { type Config, ConfigError, loadConfig } from "./config.ts";
-import { Store } from "./db.ts";
+import { SqliteStore } from "./sqlite.ts";
+import type { Store } from "./store.ts";
+import { SurrealStore } from "./surreal.ts";
 import { Follower } from "./follow.ts";
 import { serve } from "./http.ts";
 import { relay } from "./relay.ts";
@@ -29,11 +31,20 @@ const log: Log = {
 };
 
 const rpc = new Rpc(cfg.rpc);
-const store = new Store(cfg.dbPath, cfg.chainId, cfg.realm);
+// SurrealDB when it is set (a host that wipes its disk), else SQLite on disk.
+let store: Store;
+try {
+  store = cfg.surreal ? await SurrealStore.open(cfg.surreal, cfg.chainId, cfg.realm) : new SqliteStore(cfg.dbPath, cfg.chainId, cfg.realm);
+} catch (e) {
+  console.error(`database: ${(e as Error).message}`);
+  process.exit(1);
+}
+log.info(cfg.surreal ? `index in SurrealDB at ${new URL(cfg.surreal.url).host}` : `index in SQLite at ${cfg.dbPath}`);
 const sender: Sender | null = cfg.checkerKey ? { rpc, chainId: cfg.chainId, key: cfg.checkerKey } : null;
 const worker = new CheckWorker();
 const checker = new Checker(store, worker, { chainId: cfg.chainId, realm: cfg.realm, sender, log });
 const follower = new Follower(rpc, store, cfg.realm, cfg.startHeight, log);
+await follower.start();
 
 const server = serve({
   store,
@@ -70,7 +81,7 @@ async function stop(signal: string): Promise<void> {
   clearTimeout(timer);
   server.close();
   await worker.stop();
-  store.close();
+  await store.close();
   process.exit(0);
 }
 process.on("SIGTERM", () => void stop("SIGTERM"));

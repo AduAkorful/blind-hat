@@ -21,7 +21,7 @@ import {
   senderAddress,
 } from "@blind-hat/chain";
 import { fromBase64 } from "@blind-hat/crypto";
-import type { CheckRow, Store } from "./db.ts";
+import type { CheckRow, Store } from "./store.ts";
 import type { Job, Outcome } from "./worker.ts";
 
 export interface Runner {
@@ -79,13 +79,13 @@ export class Checker {
 
   /** Checks what is new in one round. Stops after the first finding: an upheld flag changes what is live. */
   async checkRound(id: number): Promise<void> {
-    const round = this.store.round(id);
+    const round = await this.store.round(id);
     if (!round || round.cancelled) return;
     const ref = roundRef(this.opts.chainId, this.opts.realm, id);
 
     for (const c of [...round.live].sort((a, b) => a.step - b.step)) {
       const key = changeKey(c);
-      if (done(this.store.check(id, key))) continue;
+      if (done(await this.store.check(id, key))) continue;
       const row = await this.checkChange(round, c);
       if (row.status === "failed" || row.status === "flagged") return;
     }
@@ -94,14 +94,14 @@ export class Checker {
       const hat = fromBase64(round.hat);
       for (const m of round.members.filter((m) => m.out === "" && m.opened)) {
         const key = openKey(m);
-        if (done(this.store.check(id, key))) continue;
-        const tx = matchOpen(this.store.callsAt(m.openHeight), id, m);
+        if (done(await this.store.check(id, key))) continue;
+        const tx = matchOpen(await this.store.callsAt(m.openHeight), id, m);
         if (!tx) {
-          this.save(id, key, { finding: null, error: "the Open transaction was not found", ms: 0 });
+          await this.save(id, key, { finding: null, error: "the Open transaction was not found", ms: 0 });
           continue;
         }
         const out = await this.runner.run({ kind: "open", ref, at: round, hat, who: m.addr, y: fromHex(m.y), pieces: tx.pieces });
-        const row = this.save(id, key, out);
+        const row = await this.save(id, key, out);
         if (out.finding?.kind === "flagOpen") {
           await this.flag(round, row, "FlagOpen", flagOpenArgs(id, m.addr, out.finding.k, tx.pieces));
           return;
@@ -115,9 +115,9 @@ export class Checker {
   private async checkChange(round: RoundView, c: ChangeView): Promise<CheckRow> {
     const id = round.id;
     const key = changeKey(c);
-    const before = this.store.hat(id, c.before);
+    const before = await this.store.hat(id, c.before);
     if (!before) return this.save(id, key, { finding: null, error: "the hat it built on was not found", ms: 0 });
-    const tx = matchChange(this.store.callsAt(c.height), id, c);
+    const tx = matchChange(await this.store.callsAt(c.height), id, c);
     if (!tx) return this.save(id, key, { finding: null, error: "the transaction was not found", ms: 0 });
     const leaver = c.kind === "leave" ? round.members.find((m) => m.addr === c.who) : undefined;
     const ref = roundRef(this.opts.chainId, this.opts.realm, id);
@@ -131,12 +131,12 @@ export class Checker {
       ...(leaver ? { leaverY: fromHex(leaver.y) } : {}),
     });
     this.opts.log.info(`round ${id} step ${c.step} ${c.kind} ${c.who}: ${out.error ?? out.finding?.why ?? "ok"} (${(out.ms / 1000).toFixed(1)} s)`);
-    const row = this.save(id, key, out);
+    const row = await this.save(id, key, out);
     if (out.finding?.kind === "flag") await this.flag(round, row, "Flag", flagArgs(id, c.step, out.finding.part, out.finding.k, before, tx.proof, tx.hat));
-    return this.store.check(id, key) ?? row;
+    return (await this.store.check(id, key)) ?? row;
   }
 
-  private save(round: number, key: string, out: Outcome): CheckRow {
+  private async save(round: number, key: string, out: Outcome): Promise<CheckRow> {
     const row: Omit<CheckRow, "at"> = {
       round,
       key,
@@ -147,7 +147,7 @@ export class Checker {
       flagTx: null,
       flagError: null,
     };
-    this.store.putCheck(row);
+    await this.store.putCheck(row);
     return { ...row, at: nowSec() };
   }
 
@@ -160,16 +160,16 @@ export class Checker {
       return;
     }
     if (nowSec() >= round.exchangeAt) {
-      this.store.putCheck({ ...row, flagError: "flags closed on exchange day" });
+      await this.store.putCheck({ ...row, flagError: "flags closed on exchange day" });
       return;
     }
     try {
       const sent = await sendCall(sender, realmCall(senderAddress(sender), this.opts.realm, func, args));
       if (sent.error) throw new ChainError(sent.error, sent.log);
-      this.store.putCheck({ ...row, status: "flagged", flagTx: sent.hash });
+      await this.store.putCheck({ ...row, status: "flagged", flagTx: sent.hash });
       this.opts.log.info(`round ${round.id} ${row.key}: flagged (${why}) in ${sent.hash}, ${sent.gasUsed} gas`);
     } catch (e) {
-      this.store.putCheck({ ...row, flagError: (e as Error).message });
+      await this.store.putCheck({ ...row, flagError: (e as Error).message });
       this.opts.log.warn(`round ${round.id} ${row.key}: the flag was not sent: ${(e as Error).message}`);
     }
   }
@@ -179,7 +179,7 @@ export class Checker {
     if (!sender || !round.waiting || !round.want) return;
     const tag = `${round.id}:${round.want}`;
     if (this.restored.has(tag)) return;
-    const hat = this.store.hat(round.id, round.want);
+    const hat = await this.store.hat(round.id, round.want);
     if (!hat) {
       this.opts.log.warn(`round ${round.id}: a wind-back waits for a hat the service does not have`);
       return;

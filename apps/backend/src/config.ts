@@ -11,7 +11,10 @@ export interface Config {
   startHeight: number;
   /** The service's own key, for Flag, Restore and relayed Request calls. Without one it only checks. */
   checkerKey: Uint8Array | null;
+  /** SQLite file on a local disk, used when no SurrealDB is set. */
   dbPath: string;
+  /** SurrealDB, when SURREAL_URL is set: the index then lives off the host's disk. */
+  surreal: SurrealSettings | null;
   port: number;
   /** The app's origin, for CORS. */
   corsOrigin: string;
@@ -19,6 +22,14 @@ export interface Config {
   /** Relayed link requests allowed per IP address per hour, and per round per day. */
   relayPerIpHour: number;
   relayPerRoundDay: number;
+}
+
+export interface SurrealSettings {
+  url: string;
+  namespace: string;
+  database: string;
+  username: string;
+  password: string;
 }
 
 export class ConfigError extends Error {}
@@ -29,6 +40,17 @@ const int = (env: NodeJS.ProcessEnv, name: string, fallback: number, min = 0): n
   if (!/^\d+$/.test(v) || Number(v) < min) throw new ConfigError(`${name} must be a whole number of at least ${min}`);
   return Number(v);
 };
+
+/** The SurrealDB settings, all or none: a half-set connection would fall back to a disk quietly. */
+function surrealFrom(env: NodeJS.ProcessEnv): SurrealSettings | null {
+  const names = ["SURREAL_URL", "SURREAL_NS", "SURREAL_DB", "SURREAL_USER", "SURREAL_PASS"] as const;
+  const set = names.filter((n) => env[n]);
+  if (set.length === 0) return null;
+  const missing = names.filter((n) => !env[n]);
+  if (missing.length) throw new ConfigError(`${missing.join(", ")} must be set along with ${set.join(", ")}`);
+  if (!/^(wss?|https?):\/\//.test(env.SURREAL_URL!)) throw new ConfigError("SURREAL_URL must start with wss://, ws://, https:// or http://");
+  return { url: env.SURREAL_URL!, namespace: env.SURREAL_NS!, database: env.SURREAL_DB!, username: env.SURREAL_USER!, password: env.SURREAL_PASS! };
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const network = env.NETWORK || "local";
@@ -54,6 +76,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     startHeight: int(env, "START_HEIGHT", 1, 1),
     checkerKey,
     dbPath: env.DB_PATH || "blindhat.db",
+    surreal: surrealFrom(env),
     port: int(env, "PORT", 8787),
     corsOrigin: env.CORS_ORIGIN || "*",
     pollMs: int(env, "POLL_MS", 2000, 100),

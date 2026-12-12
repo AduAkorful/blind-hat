@@ -4,7 +4,7 @@
 // realm would refuse is refused here first, so no gas is spent on it.
 import { type RoundView, type Rpc, type Sender, isAddress, readRound, realmCall, requestArgs, roundRef, sendCall, senderAddress } from "@blind-hat/chain";
 import { fromBase64, verifyRequest } from "@blind-hat/crypto";
-import type { Store } from "./db.ts";
+import type { Store } from "./store.ts";
 
 const LINK_KEY_BYTES = 32;
 const LINK_SIG_BYTES = 64;
@@ -70,8 +70,8 @@ export async function relay(
 ): Promise<RelayResult> {
   if (!o.sender) return refuse(503, "this service does not relay");
   const now = Math.floor(Date.now() / 1000);
-  if (o.store.relaysSince(now - HOUR, { ip }) >= o.perIpHour) return refuse(429, "too many requests from this address; try later");
-  if (o.store.relaysSince(now - DAY, { round: req.round }) >= o.perRoundDay) return refuse(429, "too many requests for this round today");
+  if ((await o.store.relaysSince(now - HOUR, { ip })) >= o.perIpHour) return refuse(429, "too many requests from this address; try later");
+  if ((await o.store.relaysSince(now - DAY, { round: req.round })) >= o.perRoundDay) return refuse(429, "too many requests for this round today");
   let round: RoundView;
   try {
     round = await readRound(o.rpc, o.realm, req.round);
@@ -79,20 +79,20 @@ export async function relay(
     return refuse(404, "no such round");
   }
   const problem = relayProblem(round, req, roundRef(o.chainId, o.realm, req.round), now);
-  const record = (status: "sent" | "refused" | "failed", tx: string | null, error: string | null) =>
+  const record = (status: "sent" | "refused" | "failed", tx: string | null, error: string | null): Promise<void> =>
     o.store.addRelay({ round: req.round, who: req.who, ip, at: now, status, tx, error });
   if (problem) {
-    record("refused", null, problem);
+    await record("refused", null, problem);
     return refuse(400, problem);
   }
   const args = requestArgs(req.round, req.who, req.name, fromBase64(req.linkKey), fromBase64(req.sig));
   try {
     const sent = await sendCall(o.sender, realmCall(senderAddress(o.sender), o.realm, "Request", args));
     if (sent.error) throw new Error(sent.error);
-    record("sent", sent.hash, null);
+    await record("sent", sent.hash, null);
     return { ok: true, tx: sent.hash };
   } catch (e) {
-    record("failed", null, (e as Error).message);
+    await record("failed", null, (e as Error).message);
     return refuse(502, `the request was not sent: ${(e as Error).message}`);
   }
 }

@@ -3,7 +3,7 @@ import { type IncomingMessage, type Server, type ServerResponse, createServer } 
 import { isAddress, matchChange } from "@blind-hat/chain";
 import { toBase64 } from "@blind-hat/crypto";
 import { changeKey, openKey } from "./checker.ts";
-import type { Store } from "./db.ts";
+import type { Store } from "./store.ts";
 import { notices } from "@blind-hat/client/notify";
 import { type RelayRequest, type RelayResult, parseRelay } from "./relay.ts";
 
@@ -57,10 +57,10 @@ const roundId = (s: string): number => {
 };
 
 /** The round with the service's check status for each live change and Open. */
-function roundWithChecks(api: Api, id: number): unknown {
-  const round = api.store.round(id);
+async function roundWithChecks(api: Api, id: number): Promise<unknown> {
+  const round = await api.store.round(id);
   if (!round) throw new HttpError(404, "no such round");
-  const checks = new Map(api.store.checks(id).map((c) => [c.key, c]));
+  const checks = new Map((await api.store.checks(id)).map((c) => [c.key, c]));
   const view = (key: string) => {
     const c = checks.get(key);
     return c ? { status: c.status, finding: c.finding, error: c.error, ms: Math.round(c.ms), flagTx: c.flagTx, flagError: c.flagError } : { status: "pending" };
@@ -98,18 +98,18 @@ export async function handle(api: Api, req: IncomingMessage, res: ServerResponse
 
     if (parts[0] === "rounds" && parts[1]) {
       const id = roundId(parts[1]);
-      if (parts.length === 2) return ok(roundWithChecks(api, id));
+      if (parts.length === 2) return ok(await roundWithChecks(api, id));
       if (parts[2] === "changes" && parts[3] && parts.length === 4) {
-        const round = api.store.round(id);
+        const round = await api.store.round(id);
         const c = round?.history.find((h) => String(h.step) === parts[3]);
         if (!c) throw new HttpError(404, "no such change");
-        const tx = matchChange(api.store.callsAt(c.height), id, c);
+        const tx = matchChange(await api.store.callsAt(c.height), id, c);
         if (!tx) throw new HttpError(404, "its transaction is not indexed");
         return ok({ change: c, txHash: tx.call.txHash, height: tx.call.height, func: tx.call.msg.func, caller: tx.call.msg.caller, args: tx.call.msg.args });
       }
       if (parts[2] === "hats" && parts[3] && parts.length === 4) {
         if (!/^[0-9a-f]{64}$/.test(parts[3])) throw new HttpError(400, "not a hat hash");
-        const hat = api.store.hat(id, parts[3]);
+        const hat = await api.store.hat(id, parts[3]);
         if (!hat) throw new HttpError(404, "no such hat");
         return ok({ hash: parts[3], hat: toBase64(hat) });
       }
@@ -118,11 +118,11 @@ export async function handle(api: Api, req: IncomingMessage, res: ServerResponse
     if (parts[0] === "wallets" && parts[1] && parts.length === 3) {
       const addr = parts[1];
       if (!isAddress(addr)) throw new HttpError(400, "not a wallet address");
-      const rounds = api.store.roundsOf(addr);
+      const rounds = await api.store.roundsOf(addr);
       if (parts[2] === "rounds") {
         return ok(rounds.map(({ round: r, roles }) => ({ id: r.id, title: r.title, occasion: r.occasion, phase: r.phase, host: r.host, roles, exchangeAt: r.exchangeAt })));
       }
-      if (parts[2] === "notifications") return ok(notices(addr, rounds.map((r) => r.round), Math.floor(Date.now() / 1000), api.store.claimedAwards(addr)));
+      if (parts[2] === "notifications") return ok(notices(addr, rounds.map((r) => r.round), Math.floor(Date.now() / 1000), await api.store.claimedAwards(addr)));
     }
     throw new HttpError(404, "not found");
   } catch (e) {
