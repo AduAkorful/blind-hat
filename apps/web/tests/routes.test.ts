@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkFromHash, parseRoute, pathOf, practicePath } from "../src/app/routes.ts";
+import { howPath, linkFromHash, parseRoute, pathOf, practicePath } from "../src/app/routes.ts";
 
 describe("parseRoute", () => {
   it("reads every address the app has", () => {
@@ -27,6 +27,14 @@ describe("parseRoute", () => {
     expect(practicePath("secret-santa", 7, "abc")).toBe("/practice#occasion=secret-santa&from=7&k=abc");
     expect(practicePath("secret-santa", 7, null)).toBe("/practice#occasion=secret-santa&from=7");
     expect(parseRoute("/practice", practicePath("birthday", 3, "k1").slice("/practice".length))).toEqual({ name: "practice", occasion: "birthday", from: 3, link: "k1" });
+  });
+
+  it("carries the invitation through How it works, so the way back still has its key", () => {
+    expect(parseRoute("/how")).toEqual({ name: "how", occasion: null, from: null, link: null });
+    expect(howPath(null)).toBe("/how");
+    expect(howPath("birthday", 7, "abc")).toBe("/how#occasion=birthday&from=7&k=abc");
+    expect(parseRoute("/how", "#occasion=birthday&from=7&k=abc")).toEqual({ name: "how", occasion: "birthday", from: 7, link: "abc" });
+    expect(practicePath(null)).toBe("/practice");
   });
 
   it("forgives a trailing slash", () => {
@@ -65,6 +73,6 @@ describe("pathOf", () => {
     expect(pathOf({ name: "round", id: 4, link: "secret" })).toBe("/r/4");
     expect(pathOf({ name: "check", id: 4 })).toBe("/r/4/check");
     expect(pathOf({ name: "notices" })).toBe("/notices");
-    for (const p of ["/", "/practice", "/new", "/me", "/notices", "/r/9", "/r/9/check", "/r/9/host", "/r/9/ornament"]) expect(pathOf(parseRoute(p))).toBe(p);
+    for (const p of ["/", "/practice", "/how", "/new", "/me", "/notices", "/r/9", "/r/9/check", "/r/9/host", "/r/9/ornament"]) expect(pathOf(parseRoute(p))).toBe(p);
   });
 });
