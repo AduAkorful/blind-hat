@@ -8,18 +8,17 @@ import { Link, navigate } from "../../app/route.tsx";
 import { memberOf, pairOf } from "../../app/stage.ts";
 import { Button } from "../../ui/parts/Button.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
-import { Ornament, svgSrc } from "../../ui/parts/Ornament.tsx";
+import { Ornament } from "../../ui/parts/Ornament.tsx";
 import { Details, Notice, Small } from "../../ui/parts/Panel.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
 import { occasionWords, problemWords } from "../../ui/words.ts";
+import { sharePicture } from "../../platform/share.ts";
 import { WalletCorner } from "../WalletCorner.tsx";
 import { useOrnament } from "./Exchange.tsx";
 import { eyebrowOf } from "./RoundBits.tsx";
 
 const CHARMS: Record<string, string> = { detective: "Detective", ghost: "Ghost", host: "Host" };
-/** The picture shared is this wide; its height follows the design's card (4:5 for the 2026 designs). */
-const SHARE_WIDTH = 1080;
 /**
  * The traits a person can see in the picture, in this order. The design's other
  * traits (its occasion, which the page already names, and palette numbers) are
@@ -119,37 +118,4 @@ export function KeepsakeScreen({ id }: { id: number }) {
       {santa ? null : round.revealAt > 0 ? <Small>Charms can still change until everyone has revealed.</Small> : null}
     </Screen>
   );
-}
-
-/**
- * Draws the SVG to a PNG and hands it to the system share sheet; where there
- * is none, saves the picture instead.
- */
-async function sharePicture(svg: string, filename: string, text: string): Promise<"shared" | "saved" | "cancelled"> {
-  const img = new Image();
-  img.src = svgSrc(svg);
-  await img.decode();
-  const box = /viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg);
-  const ratio = box ? Number(box[2]) / Number(box[1]) : 5 / 4;
-  const canvas = document.createElement("canvas");
-  canvas.width = SHARE_WIDTH;
-  canvas.height = Math.round(SHARE_WIDTH * ratio);
-  canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("The picture could not be made."))), "image/png"));
-  const file = new File([blob], filename.replace(/[^\w .-]+/g, ""), { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], text });
-      return "shared";
-    } catch (e) {
-      if ((e as Error).name === "AbortError") return "cancelled";
-      throw e;
-    }
-  }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-  return "saved";
 }
