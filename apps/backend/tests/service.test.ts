@@ -33,16 +33,48 @@ import {
 } from "@blind-hat/chain/rounds";
 import { Checker, changeKey } from "../src/checker.ts";
 import { ConfigError, loadConfig } from "../src/config.ts";
-import { Store } from "../src/db.ts";
+import { SqliteStore } from "../src/sqlite.ts";
+import type { Store } from "../src/store.ts";
+import { Surreal } from "surrealdb";
+import { SurrealStore } from "../src/surreal.ts";
 import { serve } from "../src/http.ts";
 import { relayProblem } from "../src/relay.ts";
 import { runJob } from "../src/worker.ts";
 
 const quiet = { info: () => {}, warn: () => {} };
 const stores: Store[] = [];
-afterEach(() => {
-  while (stores.length) stores.pop()!.close();
+afterEach(async () => {
+  while (stores.length) await stores.pop()!.close();
 });
+
+// Every store test runs against SQLite, and against SurrealDB too when TEST_SURREAL_* names a
+// throwaway database (its name must start with "test": the tests empty its tables first).
+const surrealTest = process.env.TEST_SURREAL_URL
+  ? {
+      url: process.env.TEST_SURREAL_URL,
+      namespace: process.env.TEST_SURREAL_NS ?? "",
+      database: process.env.TEST_SURREAL_DB ?? "",
+      username: process.env.TEST_SURREAL_USER ?? "",
+      password: process.env.TEST_SURREAL_PASS ?? "",
+    }
+  : null;
+
+async function makeSurreal(): Promise<Store> {
+  const o = surrealTest!;
+  if (!o.database.startsWith("test")) throw new Error("TEST_SURREAL_DB must start with \"test\": the tests empty its tables");
+  const first = await SurrealStore.open(o, CHAIN_ID, REALM);
+  await first.close();
+  const db = new Surreal();
+  await db.connect(o.url, { namespace: o.namespace, database: o.database, authentication: { username: o.username, password: o.password } });
+  await db.query("DELETE cursor; DELETE calls; DELETE hats; DELETE rounds; DELETE wallet_rounds; DELETE checks; DELETE relays;").collect();
+  await db.close();
+  return SurrealStore.open(o, CHAIN_ID, REALM);
+}
+
+const makers: [string, () => Promise<Store>][] = [
+  ["sqlite", async () => new SqliteStore(":memory:", CHAIN_ID, REALM)],
+  ...(surrealTest ? ([["surrealdb", makeSurreal]] as [string, () => Promise<Store>][]) : []),
+];
 
 // --- A stored round built from the fixture rounds
 
@@ -140,25 +172,25 @@ function roundView(r: Round, history: Change[], live: Change[], members: string[
   } as unknown as RoundView;
 }
 
-function storeWith(r: Round, history: Change[], round: RoundView, opened: Open[] = []): Store {
-  const store = new Store(":memory:", CHAIN_ID, REALM);
+async function storeWith(make: () => Promise<Store>, r: Round, history: Change[], round: RoundView, opened: Open[] = []): Promise<Store> {
+  const store = await make();
   stores.push(store);
-  store.addCalls(history.map((c) => callOf(r, c)));
-  store.addCalls(opened.map((o, i) => openCall(r, o, 500 + i)));
-  store.putRound(round, 1000);
+  await store.addCalls(history.map((c) => callOf(r, c)));
+  await store.addCalls(opened.map((o, i) => openCall(r, o, 500 + i)));
+  await store.putRound(round, 1000);
   return store;
 }
 
 const checkerFor = (store: Store) => new Checker(store, { run: async (job) => runJob(job) }, { chainId: CHAIN_ID, realm: REALM, sender: null, log: quiet });
 
-describe("the checker", () => {
+describe.each(makers)("the checker on %s", (_name, make) => {
   it("checks the honest round clean, Opens included", async () => {
     const history = [...mainJoins, mainLeave, ...mainMixes];
     const live = [...mainJoins.slice(0, 4), ...mainMixes];
     const round = roundView(main, history, live, mainNames.slice(0, 4), opens);
-    const store = storeWith(main, history, round, opens);
+    const store = await storeWith(make, main, history, round, opens);
     await checkerFor(store).schedule([round.id]);
-    const checks = store.checks(round.id);
+    const checks = await store.checks(round.id);
     expect(checks).toHaveLength(live.length + opens.length);
     expect(checks.map((c) => [c.key, c.status, c.error])).toEqual(checks.map((c) => [c.key, "ok", null]));
   });
@@ -167,25 +199,68 @@ describe("the checker", () => {
     const history = [anna, badLock, badMix, badCard, ben, cleo, gus, badLeave, gusAgain, hugo, annaMix, badBenMix];
     const live = [anna, ben, gusAgain, annaMix, badBenMix];
     const round = roundView(cheat, history, live, ["anna", "ben", "gus"]);
-    const store = storeWith(cheat, history, round);
+    const store = await storeWith(make, cheat, history, round);
     const checker = checkerFor(store);
     await checker.schedule([round.id]);
-    const bad = store.check(round.id, changeKey(view(cheat, badBenMix)))!;
+    const bad = (await store.check(round.id, changeKey(view(cheat, badBenMix))))!;
     expect(bad.status).toBe("failed");
     expect(bad.finding).toMatchObject({ kind: "flag", part: "mix", k: badBenMixRound });
-    expect(store.checks(round.id).filter((c) => c.status === "ok")).toHaveLength(4);
+    expect((await store.checks(round.id)).filter((c) => c.status === "ok")).toHaveLength(4);
     // A second pass checks nothing again.
     await checker.schedule([round.id]);
-    expect(store.checks(round.id)).toHaveLength(5);
+    expect(await store.checks(round.id)).toHaveLength(5);
   });
 
-  it("stores hats so a change's hat can be found by hash", () => {
+  it("stores hats so a change's hat can be found by hash", async () => {
     const history = [anna, badLock, badCard];
-    const store = storeWith(cheat, history, roundView(cheat, history, [anna], ["anna"]));
-    expect(store.hat(2, hatHashBytes(cheat.ref, badLock.hatBytes))).toEqual(badLock.hatBytes);
-    expect(store.hat(2, hatHashBytes(cheat.ref, badCard.hatBytes))).toEqual(badCard.hatBytes);
-    expect(store.hat(2, hatHashBytes(cheat.ref, anna.beforeBytes))).toEqual(anna.beforeBytes);
+    const store = await storeWith(make, cheat, history, roundView(cheat, history, [anna], ["anna"]));
+    expect(await store.hat(2, hatHashBytes(cheat.ref, badLock.hatBytes))).toEqual(badLock.hatBytes);
+    expect(await store.hat(2, hatHashBytes(cheat.ref, badCard.hatBytes))).toEqual(badCard.hatBytes);
+    expect(await store.hat(2, hatHashBytes(cheat.ref, anna.beforeBytes))).toEqual(anna.beforeBytes);
     void [cleo, gus, hugo, badMix];
+  });
+});
+
+describe.each(makers)("the store on %s", (_name, make) => {
+  it("keeps the cursor with the block's calls, finds calls by height, and counts relays", async () => {
+    const store = await make();
+    stores.push(store);
+    expect(await store.cursor()).toBeNull();
+    const calls = [callOf(main, mainJoins[0]!), callOf(main, mainJoins[1]!)];
+    await store.commitBlock(calls, calls[0]!.height);
+    await store.commitBlock([], 77);
+    expect(await store.cursor()).toBe(77);
+    expect((await store.callsAt(calls[0]!.height)).map((c) => [c.height, c.msg.func])).toEqual([[calls[0]!.height, "Join"]]);
+    expect(await store.callsAt(9999)).toEqual([]);
+
+    const at = 1_000_000;
+    await store.addRelay({ round: 4, who: "a", ip: "1.1.1.1", at, status: "sent", tx: "h", error: null });
+    await store.addRelay({ round: 4, who: "b", ip: "1.1.1.1", at: at + 5, status: "refused", tx: null, error: "x" });
+    await store.addRelay({ round: 5, who: "c", ip: "2.2.2.2", at: at + 9, status: "failed", tx: null, error: "y" });
+    expect(await store.relaysSince(at, { ip: "1.1.1.1" })).toBe(1);
+    expect(await store.relaysSince(at, { round: 4 })).toBe(1);
+    expect(await store.relaysSince(at + 6, { round: 4 })).toBe(0);
+    expect(await store.relaysSince(at, { ip: "9.9.9.9" })).toBe(0);
+  });
+
+  it("lists a wallet's rounds, which are over, and what it claimed", async () => {
+    const store = await make();
+    stores.push(store);
+    const history = [...mainJoins.slice(0, 2)];
+    const one = roundView(main, history, history, ["alice", "bob"]);
+    await store.putRound({ ...one, phase: "Registering" }, 10);
+    await store.putRound({ ...one, id: 2, phase: "Finished" }, 11);
+    expect(await store.activeRoundIds()).toEqual([1]);
+    const mine = await store.roundsOf(testAddress("bob"));
+    expect(mine.map((r) => [r.round.id, r.roles])).toEqual([[2, ["member"]], [1, ["member"]]]);
+    expect(await store.round(3)).toBeNull();
+    expect(await store.claimedAwards(testAddress("bob"))).toEqual(new Set());
+    expect(await store.pendingChecks()).toBe(0);
+    await store.putCheck({ round: 1, key: "change:1", status: "pending", finding: null, error: null, ms: 0, flagTx: null, flagError: null });
+    expect(await store.pendingChecks()).toBe(1);
+    await store.putCheck({ round: 1, key: "change:1", status: "ok", finding: { why: "x" }, error: null, ms: 1.5, flagTx: null, flagError: null });
+    expect(await store.pendingChecks()).toBe(0);
+    expect((await store.check(1, "change:1"))?.finding).toEqual({ why: "x" });
   });
 });
 
@@ -195,6 +270,13 @@ describe("config", () => {
   it("defaults to gnodev", () => {
     const c = loadConfig({});
     expect([c.network, c.chainId, c.checkerKey, c.port]).toEqual(["local", "dev", null, 8787]);
+  });
+  it("reads SurrealDB settings, all or none", () => {
+    expect(loadConfig({}).surreal).toBeNull();
+    const all = { SURREAL_URL: "wss://x.example/rpc", SURREAL_NS: "n", SURREAL_DB: "d", SURREAL_USER: "u", SURREAL_PASS: "p" };
+    expect(loadConfig(all).surreal).toEqual({ url: "wss://x.example/rpc", namespace: "n", database: "d", username: "u", password: "p" });
+    expect(() => loadConfig({ ...all, SURREAL_PASS: "" })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...all, SURREAL_URL: "ftp://x" })).toThrow(ConfigError);
   });
   it("refuses bad settings", () => {
     for (const env of [{ NETWORK: "mars" }, { NETWORK: "onyx" }, { CHECKER_KEY: "abc" }, { PORT: "x" }, { REALM_PATH: "gno.land/r/demo/x" }]) {
@@ -239,11 +321,11 @@ describe("relayProblem", () => {
   });
 });
 
-describe("http", () => {
+describe.each(makers)("http on %s", (_name, make) => {
   it("serves a round with its checks, its hats, and a wallet's notices", async () => {
     const history = [...mainJoins.slice(0, 2)];
     const round = roundView(main, history, history, ["alice", "bob"]);
-    const store = storeWith(main, history, round);
+    const store = await storeWith(make, main, history, round);
     await checkerFor(store).schedule([round.id]);
     const server = serve({
       store,
