@@ -4,6 +4,12 @@
 #
 #   scripts/upload-onyx <key-name> --dry-run   what would be sent, and what it would cost; signs nothing
 #   scripts/upload-onyx <key-name>             the real upload
+#   ... --rehearsal                            also uploads a second copy of the realm with short waits
+#
+# The rehearsal copy lives at gno.land/r/<publisher>/rehearsal/blindhat/v1 and is for
+# playing a whole round in minutes, such as for a demo. Its waits are cut to a minute
+# or two (see below); it plays Secret Santa only, because the birthday design is drawn
+# by a realm tied to the main one. Run the app against it with VITE_TIMING set to match.
 #
 # The key must be in your local gnokey. The real run asks for its passphrase once
 # and keeps it in memory only. Safe to run again: packages already on chain and a
@@ -13,13 +19,20 @@
 set -euo pipefail
 
 key=${1:-}
-mode=${2:-}
-if [[ -z $key || ( -n $mode && $mode != --dry-run ) || $# -gt 2 ]]; then
-  echo "Usage: scripts/upload-onyx <key-name> [--dry-run]" >&2
+dry=0
+rehearsal=0
+[[ -n $key ]] && shift || true
+for arg in "$@"; do
+  case $arg in
+    --dry-run) dry=1 ;;
+    --rehearsal) rehearsal=1 ;;
+    *) key="" ;;
+  esac
+done
+if [[ -z $key ]]; then
+  echo "Usage: scripts/upload-onyx <key-name> [--dry-run] [--rehearsal]" >&2
   exit 2
 fi
-dry=0
-[[ $mode == --dry-run ]] && dry=1
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 gnokey=${GNOKEY:-$(command -v gnokey || true)}
@@ -46,15 +59,43 @@ bytes_of() { cat "$1"/*.gno "$1"/gnomod.toml | wc -c | tr -d ' '; }
 # Each package needs the ones before it.
 order=(lib/ornament lib/design lib/bhcrypto designs/secretsanta2026 designs/awards2026 blindhat designs/birthday2026)
 
+# The rehearsal copy: the same realm, with the waits cut and a path of its own. The package
+# name must match the last path element before /v1, so it sits at rehearsal/blindhat/v1.
+# Seconds: the hat can be started after one minute, "draw by" can be two minutes after
+# Start, prizes open a minute after reveal night and stay open an hour.
+check_window=60 draw_lead=120 prize_after=60 prize_window=3600
+rehearsal_path="gno.land/r/$publisher/rehearsal/blindhat/v1"
+if (( rehearsal )); then
+  mkdir -p "$bundle/rehearsal"
+  for f in "$bundle"/blindhat/*.gno; do cp "$f" "$bundle/rehearsal/"; done
+  sed -i -E \
+    -e "s/^(\s*checkWindow\s+int64\s*=).*/\1 $check_window/" \
+    -e "s/^(\s*drawLead\s+int64\s*=).*/\1 $draw_lead/" \
+    -e "s/^(\s*prizeAfter\s+int64\s*=).*/\1 $prize_after/" \
+    -e "s/^(\s*prizeWindow\s+int64\s*=).*/\1 $prize_window/" "$bundle/rehearsal/blindhat.gno"
+  grep -qE "checkWindow +int64 += $check_window" "$bundle/rehearsal/blindhat.gno" || { echo "Could not cut the rehearsal copy's waits." >&2; exit 1; }
+  printf 'module = "%s"\ngno = "0.9"\n' "$rehearsal_path" > "$bundle/rehearsal/gnomod.toml"
+  order+=(rehearsal)
+fi
+
 on_chain() { "$gnokey" query vm/qfile -data "$1" -remote "$remote" 2>&1 | grep -q '^data:'; }
-balance() { "$gnokey" query "bank/balances/$1" -remote "$remote" 2>/dev/null | sed -nE 's/^data: "([0-9]*)ugnot"$/\1/p'; }
+# The public node sometimes answers a query with an error; try a few times before giving up.
+balance() {
+  local try out
+  for try in 1 2 3 4 5; do
+    out=$("$gnokey" query "bank/balances/$1" -remote "$remote" 2>/dev/null | sed -nE 's/^data: "([0-9]*)ugnot"$/\1/p' || true)
+    [[ -n $out ]] && { echo "$out"; return 0; }
+    sleep 2
+  done
+  return 1
+}
 
 realm=$(module_of "$bundle/blindhat")
 birthday=$(module_of "$bundle/designs/birthday2026")
 [[ $realm == "gno.land/r/$publisher/blindhat/v1" ]] || { echo "The bundle's realm path is $realm, not under $publisher." >&2; exit 1; }
 
 echo "Publisher $key: $publisher"
-bal=$(balance "$publisher"); bal=${bal:-0}
+bal=$(balance "$publisher") || { echo "Could not read the balance from $remote. Try again in a moment." >&2; exit 1; }
 echo "Balance: $(( bal / 1000000 )) GNOT"
 echo
 need=0
@@ -146,4 +187,8 @@ echo "Done."
 echo "  Realm:        $realm"
 [[ -n $realm_height ]] && echo "  Uploaded at:  block $realm_height (use it as START_HEIGHT for the checking service)"
 echo "  Design realm: $birthday"
+if (( rehearsal )); then
+  echo "  Rehearsal:    $rehearsal_path"
+  echo "                for the app: VITE_REALM=$rehearsal_path VITE_TIMING=checkWindow=$check_window,drawLead=$draw_lead,prizeAfter=$prize_after,prizeWindow=$prize_window"
+fi
 echo "  gnoweb:       https://onyx.testnets.gno.land/r/$publisher/blindhat/v1"

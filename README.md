@@ -43,7 +43,7 @@ Use Node 22.18 or newer and the official **Gno v1.8.0-rc.1** tools ([release](ht
 | Run the backend | `npm run dev -w @blind-hat/backend` |
 | Realm tests and lint | `GNO=… GNOROOT=… scripts/test-realms` |
 | Deployable realms for a publisher | `scripts/prepare-realms <publisher-address> <out-dir>` |
-| Upload to Onyx (see what it would cost first) | `scripts/upload-onyx <key-name> --dry-run`, then without `--dry-run` |
+| Upload to Onyx (see what it would cost first) | `scripts/upload-onyx <key-name> --dry-run`, then without `--dry-run`; add `--rehearsal` for a second copy of the realm with short waits |
 
 ### Check a round yourself
 
