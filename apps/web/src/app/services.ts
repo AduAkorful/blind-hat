@@ -18,11 +18,14 @@ import {
   adenaSigner,
   connect,
   dailyCap,
+  forgetSessionKey,
   keySigner,
   loadSessionKey,
   newSessionKey,
   registerWithAdena,
+  revokeWithAdena,
   saveSessionKey,
+  sessionLine,
   sessionState,
   watch,
 } from "@blind-hat/client";
@@ -53,6 +56,14 @@ const empty = <T>(): Loaded<T> => ({ value: null, error: null, loading: true });
 
 export const asProblem = (e: unknown): Problem =>
   e instanceof Problem ? e : new Problem("network", e instanceof Error ? e.message : "Something went wrong. Try again.");
+
+/** What the profile says about this browser's signing key. */
+export type SigningView =
+  | { state: "unavailable" }
+  | { state: "unknown" }
+  | { state: "off" }
+  | { state: "on"; left: bigint; line: string }
+  | { state: "expired" | "elsewhere" | "spent"; line: string };
 
 export class Services {
   readonly cfg: Config;
@@ -125,6 +136,38 @@ export class Services {
   offersSigning(): boolean {
     const w = this.wallet.get();
     return w.kind === "adena" && !w.quick && this.adena !== null;
+  }
+
+  /** What this browser's signing key can do now, for the profile. "off" when there is none or the wallet is not Adena. */
+  async signing(): Promise<SigningView> {
+    const w = this.wallet.get();
+    if (w.kind !== "adena" || !w.address) return { state: "unavailable" };
+    const key = await loadSessionKey(this.vault, this.cfg.chainId, w.address);
+    if (!key) return { state: "off" };
+    const s = await sessionState(this.rpc, this.cfg.realm, w.address, key).catch(() => null);
+    if (!s) return { state: "unknown" };
+    if (s.state === "ready") return { state: "on", left: s.left, line: sessionLine(s) };
+    return { state: s.state === "missing" ? "off" : s.state, line: sessionLine(s) };
+  }
+
+  /**
+   * Turns this browser's signing key off: Adena revokes it on the chain, then
+   * the browser forgets it. If Adena declines, nothing changes. A key the chain
+   * no longer knows is only forgotten.
+   */
+  async stopSigning(): Promise<void> {
+    const w = this.wallet.get();
+    if (w.kind !== "adena" || !w.address) throw new Problem("wallet", "Connect a wallet first.");
+    const key = await loadSessionKey(this.vault, this.cfg.chainId, w.address);
+    if (key) {
+      const known = await sessionState(this.rpc, this.cfg.realm, w.address, key).then((s) => s.state !== "missing", () => true);
+      if (known) {
+        if (!this.adena) throw new Problem("wallet", "Connect Adena to turn this off.");
+        await revokeWithAdena(this.adena, this.rpc, w.address, key);
+      }
+      await forgetSessionKey(this.vault, this.cfg.chainId, w.address);
+    }
+    this.wallet.set({ ...this.wallet.get(), quick: null });
   }
 
   /** What this browser's key may spend a day, in ugnot, at today's gas price. */

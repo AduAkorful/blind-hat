@@ -17,6 +17,8 @@ export type Route =
   | { name: "check"; id: number }
   /** The connected wallet's ornament from a round. */
   | { name: "ornament"; id: number }
+  /** The rounds played by the same people as this one, and a way to run it again. */
+  | { name: "group"; id: number }
   /** The host room of a round. */
   | { name: "host"; id: number }
   | { name: "me" }
@@ -103,6 +105,7 @@ export function parseRoute(pathname: string, hash = ""): Route {
     if (parts.length === 3 && parts[2] === "check") return { name: "check", id };
     if (parts.length === 3 && parts[2] === "host") return { name: "host", id };
     if (parts.length === 3 && parts[2] === "ornament") return { name: "ornament", id };
+    if (parts.length === 3 && parts[2] === "group") return { name: "group", id };
   }
   return { name: "missing", path };
 }
@@ -120,6 +123,8 @@ export function pathOf(r: Route): string {
       return `/r/${r.id}/host`;
     case "ornament":
       return `/r/${r.id}/ornament`;
+    case "group":
+      return `/r/${r.id}/group`;
     case "new":
       return r.from ? `/new#again=${r.from}` : "/new";
     case "missing":

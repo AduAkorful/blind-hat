@@ -9,6 +9,11 @@
   font: 400 12px / 1 var(--sans);
   letter-spacing: 0.04em;
   color: var(--text);
+  text-decoration: none;
+}
+
+.chip:hover {
+  border-color: var(--gold);
 }
 
 .dot {

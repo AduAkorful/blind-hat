@@ -16,6 +16,8 @@ import { NewHat } from "./screens/host/NewHat.tsx";
 const Parts: ComponentType | null = import.meta.env.DEV ? lazy(() => import("./screens/Parts.tsx")) : null;
 // Pages most visits never open load when they are asked for.
 const CheckScreen = lazy(() => import("./screens/round/Check.tsx").then((m) => ({ default: m.CheckScreen })));
+const Profile = lazy(() => import("./screens/Profile.tsx"));
+const GroupScreen = lazy(() => import("./screens/round/Group.tsx").then((m) => ({ default: m.GroupScreen })));
 const How = lazy(() => import("./screens/How.tsx").then((m) => ({ default: m.How })));
 const PracticeScreen = lazy(() => import("./screens/practice/Practice.tsx").then((m) => ({ default: m.PracticeScreen })));
 const TestKeys: ComponentType | null =
@@ -30,6 +32,7 @@ const TITLES: Record<Route["name"], string> = {
   check: "Check it yourself · Blind Hat",
   host: "Host room · Blind Hat",
   ornament: "Your ornament · Blind Hat",
+  group: "The same people · Blind Hat",
   me: "Your profile · Blind Hat",
   notices: "Notices · Blind Hat",
   parts: "Parts · Blind Hat",
@@ -50,6 +53,10 @@ function screenFor(r: Route) {
       return <HostScreen id={r.id} />;
     case "ornament":
       return <KeepsakeScreen id={r.id} />;
+    case "group":
+      return <GroupScreen id={r.id} />;
+    case "me":
+      return <Profile />;
     case "new":
       return <NewHat key={r.from ?? 0} from={r.from} />;
     case "practice":
@@ -66,7 +73,7 @@ function screenFor(r: Route) {
 export function App() {
   const route = useRoute();
   const first = useRef(true);
-  const key = route.name === "round" || route.name === "check" || route.name === "host" || route.name === "ornament" ? `${route.name}/${route.id}` : route.name;
+  const key = route.name === "round" || route.name === "check" || route.name === "host" || route.name === "ornament" || route.name === "group" ? `${route.name}/${route.id}` : route.name;
 
   useEffect(() => {
     document.title = TITLES[route.name];

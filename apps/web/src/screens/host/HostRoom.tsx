@@ -611,6 +611,7 @@ function Ended({ round: r, refresh, now, words }: RoundProps) {
           </Panel>
         ) : null}
         <Small>Run it again starts a new hat with the same people, rules and look, and new dates.</Small>
+        <Link to={`/r/${r.id}/group`}>See this group's other hats</Link>
       </div>
       <Sheet open={circle} onClose={() => setCircle(false)} title="The whole circle">
         <CircleList slots={slots} />

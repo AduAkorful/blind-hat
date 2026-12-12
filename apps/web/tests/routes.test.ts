@@ -10,6 +10,8 @@ describe("parseRoute", () => {
     expect(parseRoute("/new", "#again=04")).toEqual({ name: "new", from: null });
     expect(parseRoute("/r/12/host")).toEqual({ name: "host", id: 12 });
     expect(parseRoute("/r/12/ornament")).toEqual({ name: "ornament", id: 12 });
+    expect(parseRoute("/r/12/group")).toEqual({ name: "group", id: 12 });
+    expect(pathOf({ name: "group", id: 12 })).toBe("/r/12/group");
     expect(parseRoute("/me")).toEqual({ name: "me" });
     expect(parseRoute("/notices")).toEqual({ name: "notices" });
     expect(parseRoute("/parts")).toEqual({ name: "parts" });

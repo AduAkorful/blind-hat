@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useServices, useWallet } from "../app/context.tsx";
+import { Link } from "../app/route.tsx";
 import { shortAddress } from "../app/stage.ts";
 import { Button } from "../ui/parts/Button.tsx";
 import { toast } from "../ui/parts/Toast.tsx";
@@ -15,11 +16,11 @@ export function WalletCorner() {
 
   if (w.status === "ready" && w.address)
     return (
-      <span className={s.chip} title={w.address}>
+      <Link to="/me" className={s.chip} title={`${w.address}: your profile`}>
         <span className={s.dot} aria-hidden />
         <span className="visually-hidden">Connected wallet </span>
         {shortAddress(w.address)}
-      </span>
+      </Link>
     );
 
   const connect = async () => {

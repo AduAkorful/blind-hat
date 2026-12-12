@@ -5,7 +5,7 @@ import type { MemberView, RoundView } from "@blind-hat/chain";
 import { flows, gnot, isDetective, keepsakePicture } from "@blind-hat/client";
 import { useState } from "react";
 import { useRead, useServices, useWallet } from "../../app/context.tsx";
-import { navigate } from "../../app/route.tsx";
+import { Link, navigate } from "../../app/route.tsx";
 import { activeOf, circleOf, memberOf, pairOf, revealsOf, shortAddress } from "../../app/stage.ts";
 import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
@@ -276,6 +276,7 @@ export function Night({ round, words, refresh, now }: RoundProps) {
             <Circle slots={slots} first={m.card} label={`The circle: ${r.revealed} of ${r.total} cards revealed`} />
           </Panel>
         ) : null}
+        <Link to={`/r/${round.id}/group`}>See this group's other hats</Link>
       </div>
       <Sheet open={sheet} onClose={() => setSheet(false)} title="The whole circle">
         <CircleList slots={slots} />
