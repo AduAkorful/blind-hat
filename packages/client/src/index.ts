@@ -59,7 +59,7 @@ export { type KeptLink, keepLinks, keptLinks, linkKeyHex, linkUrl, parseLink, ro
 export * as flows from "./flows.ts";
 export { type App, type Dates, type Invited, type NewRound, type Recipient, type Registered, LIMITS, startProblem } from "./flows.ts";
 export { awardPicture, chainPicturePath, draw, keepsakePicture, parseInput, qevalTokens } from "./pictures.ts";
-export { type CheckLine, checkLine, checkMyself } from "./check.ts";
+export { type CheckItem, type CheckLine, checkLine, checkMyself, checkPlan, evidenceOf } from "./check.ts";
 export {
   type PotPlan,
   type PotPreview,
