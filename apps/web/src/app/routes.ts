@@ -8,6 +8,8 @@ export type Route =
    * round whose invitation led here, with its link key, so the end can lead back.
    */
   | { name: "practice"; occasion: string | null; from: number | null; link: string | null }
+  /** How it works. It carries the same invitation as the practice round, to lead back to it. */
+  | { name: "how"; occasion: string | null; from: number | null; link: string | null }
   /** Start a hat; `from` is a finished round to run again with the same people. */
   | { name: "new"; from: number | null }
   /** A round. `link` is the invitation key from `#k=…`; it never leaves the browser. */
@@ -43,19 +45,31 @@ export function linkFromHash(hash: string): string | null {
 
 const OCCASION = /^[a-z0-9-]{1,24}$/;
 
-/** `#occasion=…&from=<id>&k=…` on the practice round's address. */
-export function practiceFromHash(hash: string): Extract<Route, { name: "practice" }> {
+/** The occasion and the invitation a page was opened from. */
+interface Origin {
+  occasion: string | null;
+  from: number | null;
+  link: string | null;
+}
+
+/** `#occasion=…&from=<id>&k=…`, on the practice round's address and How it works. */
+function originFromHash(hash: string): Origin {
   const occasion = fromHash(hash, "occasion");
   const from = fromHash(hash, "from");
   const id = from && ID.test(from) ? Number(from) : null;
-  return { name: "practice", occasion: occasion && OCCASION.test(occasion) ? occasion : null, from: id, link: id ? linkFromHash(hash) : null };
+  return { occasion: occasion && OCCASION.test(occasion) ? occasion : null, from: id, link: id ? linkFromHash(hash) : null };
+}
+
+function originHash(occasion: string | null, from?: number | null, link?: string | null): string {
+  const parts = [...(occasion ? [`occasion=${occasion}`] : []), ...(from ? [`from=${from}`] : []), ...(from && link ? [`k=${link}`] : [])];
+  return parts.length ? `#${parts.join("&")}` : "";
 }
 
 /** The practice round's address, from an invitation or with an occasion chosen. */
-export function practicePath(occasion: string, from?: number, link?: string | null): string {
-  const parts = [`occasion=${occasion}`, ...(from ? [`from=${from}`] : []), ...(from && link ? [`k=${link}`] : [])];
-  return `/practice#${parts.join("&")}`;
-}
+export const practicePath = (occasion: string | null, from?: number | null, link?: string | null): string => `/practice${originHash(occasion, from, link)}`;
+
+/** How it works, from an invitation. */
+export const howPath = (occasion: string | null, from?: number | null, link?: string | null): string => `/how${originHash(occasion, from, link)}`;
 
 /** The round in `#again=<id>`, to run again; null when there is none. */
 export function againFromHash(hash: string): number | null {
@@ -71,7 +85,9 @@ export function parseRoute(pathname: string, hash = ""): Route {
     case "":
       return { name: "home" };
     case "/practice":
-      return practiceFromHash(hash);
+      return { name: "practice", ...originFromHash(hash) };
+    case "/how":
+      return { name: "how", ...originFromHash(hash) };
     case "/new":
       return { name: "new", from: againFromHash(hash) };
     case "/me":

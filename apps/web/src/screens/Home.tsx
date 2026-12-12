@@ -42,6 +42,9 @@ function Landing() {
           <Button kind="secondary" onClick={() => navigate("/new")}>
             Start a hat
           </Button>
+          <Button kind="link" onClick={() => navigate("/how")}>
+            How nobody can peek
+          </Button>
           <p className={s.small}>The practice round needs no wallet and nothing is sent.</p>
         </>
       }

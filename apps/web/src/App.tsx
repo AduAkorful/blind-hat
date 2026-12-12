@@ -15,6 +15,7 @@ import { NewHat } from "./screens/host/NewHat.tsx";
 // so the bundler drops the branch and never emits the chunks.
 const Parts: ComponentType | null = import.meta.env.DEV ? lazy(() => import("./screens/Parts.tsx")) : null;
 // Pages most visits never open load when they are asked for.
+const How = lazy(() => import("./screens/How.tsx").then((m) => ({ default: m.How })));
 const PracticeScreen = lazy(() => import("./screens/practice/Practice.tsx").then((m) => ({ default: m.PracticeScreen })));
 const TestKeys: ComponentType | null =
   import.meta.env.DEV && import.meta.env.VITE_TEST_KEYS === "1" ? lazy(() => import("./app/TestKeys.tsx")) : null;
@@ -22,6 +23,7 @@ const TestKeys: ComponentType | null =
 const TITLES: Record<Route["name"], string> = {
   home: "Blind Hat",
   practice: "Practice round · Blind Hat",
+  how: "How it works · Blind Hat",
   new: "Start a hat · Blind Hat",
   round: "Your hat · Blind Hat",
   check: "Check it yourself · Blind Hat",
@@ -39,6 +41,8 @@ function screenFor(r: Route) {
       return <Home />;
     case "round":
       return <RoundScreen id={r.id} link={r.link} />;
+    case "how":
+      return <How occasion={r.occasion} from={r.from} link={r.link} />;
     case "host":
       return <HostScreen id={r.id} />;
     case "ornament":

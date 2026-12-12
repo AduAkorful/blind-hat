@@ -3,7 +3,7 @@ import type { LinkKey } from "@blind-hat/crypto";
 import { useEffect, useState } from "react";
 import { useRead, useServices, useWallet } from "../../app/context.tsx";
 import { dropHash, navigate } from "../../app/route.tsx";
-import { linkFromHash, practicePath } from "../../app/routes.ts";
+import { howPath, linkFromHash, practicePath } from "../../app/routes.ts";
 import { activeOf } from "../../app/stage.ts";
 import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
@@ -26,6 +26,7 @@ export function Invitation({ round, onJoin, byLink }: RoundProps & { onJoin: () 
   const approved = round.invited.some((i) => i.addr === w.address && i.via === "link");
   const inHat = activeOf(round).filter((m) => m.joinPos >= 0).length;
   // A host who put themselves in joins like anyone else; the draw keeps their person from them too.
+  const linkKey = byLink ? linkFromHash(location.hash) : null;
   const hosting = w.address === round.host;
   return (
     <Screen
@@ -44,8 +45,11 @@ export function Invitation({ round, onJoin, byLink }: RoundProps & { onJoin: () 
       foot={
         <>
           <Button onClick={onJoin}>{byLink ? "Ask to join" : hosting ? "Put my card in" : "Join the draw"}</Button>
-          <Button kind="secondary" onClick={() => navigate(practicePath(round.occasion, round.id, byLink ? linkFromHash(location.hash) : null))}>
+          <Button kind="secondary" onClick={() => navigate(practicePath(round.occasion, round.id, linkKey))}>
             Try a practice round first
+          </Button>
+          <Button kind="link" onClick={() => navigate(howPath(round.occasion, round.id, linkKey))}>
+            How nobody can peek
           </Button>
           {byLink ? <Small>{Host} approves each person who joins by link.</Small> : null}
         </>
