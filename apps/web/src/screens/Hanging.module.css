@@ -1,0 +1,16 @@
+.link {
+  display: block;
+  line-height: 0;
+  color: inherit;
+}
+
+.link:hover img {
+  filter: brightness(1.08);
+}
+
+.empty {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border: 1px dashed var(--line-soft);
+  background: var(--hair);
+}

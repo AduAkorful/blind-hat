@@ -121,3 +121,8 @@ h1[tabindex="-1"]:focus {
     transition-duration: 0s !important;
   }
 }
+
+/* A plain link, as in "Back to the start" or "See all", reads as gold on oxblood, never the browser's violet. */
+main a:not([class]) {
+  color: var(--gold-hi);
+}
