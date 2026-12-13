@@ -23,6 +23,10 @@ export interface ScreenProps {
   foot?: ReactNode;
   /** Details beside the main column on a desktop; below it on a phone. */
   side?: ReactNode;
+  /** Put the art on the right of a split layout, so the words are read first. */
+  artRight?: boolean;
+  /** A full-width story under the first screenful. */
+  below?: ReactNode;
   /** The top bar's right side, such as the wallet. */
   corner?: ReactNode;
   children?: ReactNode;
@@ -31,7 +35,7 @@ export interface ScreenProps {
 /** Set once the first screen has shown, so a page load keeps the browser's own focus. */
 let shown = false;
 
-export function Screen({ layout = "center", eyebrow, title, lede, art, artFirst, foot, side, corner, children }: ScreenProps) {
+export function Screen({ layout = "center", eyebrow, title, lede, art, artFirst, foot, side, artRight, below, corner, children }: ScreenProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   // A new screen replaces the button that led to it, which drops focus to the page. Put it on
   // the new heading instead, so a screen reader reads where the person is and Tab carries on from there.
@@ -62,14 +66,17 @@ export function Screen({ layout = "center", eyebrow, title, lede, art, artFirst,
         </Link>
         {corner ? <div className={s.corner}>{corner}</div> : null}
       </nav>
-      <main className={[s.page, s[layout], artFirst ? s.artFirst : ""].join(" ")} id="main" tabIndex={-1}>
-        {art ? <div className={s.art}>{art}</div> : null}
+      <main className={[s.page, s[layout], artFirst ? s.artFirst : "", artRight ? s.artRight : ""].join(" ")} id="main" tabIndex={-1}>
+        {art && !artRight ? <div className={s.art}>{art}</div> : null}
         <div className={s.main}>
           {head}
           {children ? <div className={s.body}>{children}</div> : null}
           {foot ? <div className={s.foot}>{foot}</div> : null}
         </div>
+        {/* Art on the right also comes after the words for a screen reader and the Tab key. */}
+        {art && artRight ? <div className={s.art}>{art}</div> : null}
         {side ? <aside className={s.side}>{side}</aside> : null}
+        {below ? <div className={s.below}>{below}</div> : null}
       </main>
     </div>
   );

@@ -1,0 +1,241 @@
+.small {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--dim);
+}
+
+/* The example: your seal above, everyone else's line shut below. */
+.example {
+  width: min(100%, 420px);
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-m);
+  padding: 64px 26px 26px;
+  background: var(--shade);
+}
+
+.tag {
+  font: 500 var(--fs-eyebrow) / 1.4 var(--sans);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* The seal and the name share one box, so breaking it moves nothing below. */
+.mine {
+  display: grid;
+  place-items: center;
+  min-height: 116px;
+}
+
+.mine > * {
+  grid-area: 1 / 1;
+}
+
+.drawn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--mute);
+  animation: appear var(--t-seal) var(--ease) calc(var(--t-seal) * 0.7) both;
+}
+
+.drawn strong {
+  font: italic 400 48px / 1.1 var(--serif);
+  color: var(--cream);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.hint {
+  font: italic 400 17px / 1.4 var(--serif);
+  color: var(--mute);
+}
+
+.others {
+  width: 100%;
+  margin: var(--gap-xs) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.others li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap-m);
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text);
+}
+
+.sealed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-small);
+  color: var(--dim);
+}
+
+.wax {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f0d9a0, var(--gold-lo) 60%, var(--gold-dk));
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  padding-top: var(--gap-xl);
+}
+
+.story > section {
+  padding-top: var(--gap-xl);
+  border-top: 1px solid var(--line-soft);
+}
+
+.heading {
+  margin: 0 0 var(--gap-l);
+  font: 400 30px / 1.15 var(--serif);
+  color: var(--cream);
+}
+
+/* A line of dates: down the side on a phone, across the page on a desktop. */
+.steps {
+  margin: 0 0 var(--gap-m);
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  padding: 0 0 var(--gap-l) var(--gap-l);
+  border-left: 1px solid var(--line);
+}
+
+.steps li::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.date {
+  margin: 0 0 6px;
+  font: 500 var(--fs-eyebrow) / 1.4 var(--sans);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.step {
+  margin: 0 0 6px;
+  font: 400 var(--fs-h2) / 1.25 var(--serif);
+  color: var(--cream);
+}
+
+.text {
+  max-width: 46ch;
+  color: var(--mute);
+}
+
+.keep {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-m);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.shelf li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+  font-size: var(--fs-small);
+  color: var(--dim);
+}
+
+.needs {
+  display: grid;
+  gap: var(--gap-l);
+  margin: 0;
+}
+
+.needs dt {
+  margin: 0 0 4px;
+  font: 400 var(--fs-h2) / 1.25 var(--serif);
+  color: var(--cream);
+}
+
+.needs dd {
+  margin: 0;
+  max-width: 40ch;
+  color: var(--mute);
+}
+
+@media (min-width: 760px) and (max-width: 1099px) {
+  .example {
+    align-self: center;
+  }
+}
+
+@media (min-width: 1100px) {
+  .example {
+    justify-self: end;
+    margin-left: auto;
+  }
+
+  .story {
+    padding-top: var(--gap-l);
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .steps li {
+    padding: var(--gap-l) var(--gap-l) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .steps li::before {
+    left: 0;
+    top: -5px;
+  }
+
+  .keep {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  .needs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap-xl);
+  }
+}

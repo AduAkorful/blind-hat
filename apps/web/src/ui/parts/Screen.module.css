@@ -62,6 +62,10 @@
   gap: var(--gap-m);
 }
 
+.below {
+  order: 3;
+}
+
 .head {
   display: flex;
   flex-direction: column;
@@ -181,5 +185,22 @@
     grid-template-columns: minmax(0, 1fr);
     max-width: 720px;
     grid-template-areas: "main" "side";
+  }
+
+  .split.artRight {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    grid-template-areas: "main art" "side art";
+    row-gap: 0;
+  }
+
+  /* The story scrolls under the art rather than beside it. */
+  .split.artRight .art {
+    position: static;
+    justify-content: flex-end;
+  }
+
+  .below {
+    grid-column: 1 / -1;
+    padding-top: var(--gap-xl);
   }
 }
