@@ -139,6 +139,16 @@ export function splitRules(rules: string): { budget: string; rules: string } {
 
 const bytes = (s: string): number => new TextEncoder().encode(s).length;
 
+/** The first date out of order, in the app's voice; null when they all follow on. */
+export function datesProblem(d: Pick<Draft, "registerBy" | "drawBy" | "exchangeAt" | "revealAt" | "reveal">, now: number, timing: Pick<Timing, "drawLead">): string | null {
+  if (d.registerBy <= now) return "“Names in by” has to be in the future.";
+  if (d.drawBy < d.registerBy) return "“Open your card by” comes after “Names in by”.";
+  if (d.drawBy - d.registerBy < timing.drawLead) return "Leave at least a day between “Names in by” and “Open your card by”, so everyone has time to open.";
+  if (d.exchangeAt < d.drawBy) return "Exchange day comes after “Open your card by”.";
+  if (d.reveal && d.revealAt < d.exchangeAt) return "Reveal night comes on or after exchange day.";
+  return null;
+}
+
 /** What stops the host leaving a step, in the app's voice; null when it is ready. */
 export function draftProblem(d: Draft, step: DraftStep, now: number, host: string | null, timing: Pick<Timing, "drawLead">): string | null {
   if (step === "round") {
@@ -146,11 +156,7 @@ export function draftProblem(d: Draft, step: DraftStep, now: number, host: strin
     if (d.title.trim() === "") return "Give the round a name.";
     if (bytes(d.title.trim()) > LIMITS.title) return `The name is too long: at most ${LIMITS.title} characters.`;
     if (bytes(rulesOf(d)) > LIMITS.rules) return "The budget and rules are too long together.";
-    if (d.registerBy <= now) return "“Names in by” has to be in the future.";
-    if (d.drawBy - d.registerBy < timing.drawLead) return "Leave at least a day between “Names in by” and “Open your card by”, so everyone has time to open.";
-    if (d.exchangeAt < d.drawBy) return "Exchange day comes after “Open your card by”.";
-    if (d.reveal && d.revealAt < d.exchangeAt) return "Reveal night comes on or after exchange day.";
-    return null;
+    return datesProblem(d, now, timing);
   }
   if (step === "people") {
     const w = walletsOf(d.wallets);

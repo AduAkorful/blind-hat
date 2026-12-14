@@ -1,13 +1,13 @@
 // Pieces the new-hat form and the host room share.
 import type { Input } from "@blind-hat/ornament";
 import { designs } from "@blind-hat/ornament";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fromLocalInput, toLocalInput } from "../../app/draft.ts";
+import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
 import { Ornament } from "../../ui/parts/Ornament.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
-import { DATE_LABELS } from "../../ui/words.ts";
-import { problemWords } from "../../ui/words.ts";
+import { DATE_LABELS, problemWords } from "../../ui/words.ts";
 import s from "./host.module.css";
 
 /** Copies text, and says so. False when the browser refused. */
@@ -120,18 +120,64 @@ export function Stepper({ label, value, onChange, min = 0, max = 100, hint }: { 
 export type DateKey = keyof typeof DATE_LABELS;
 
 /** A date and time field over Unix seconds. An unreadable entry leaves the value as it was. */
-export function DateField({ which, value, onChange, disabled, hint }: { which: DateKey; value: number; onChange: (at: number) => void; disabled?: boolean; hint?: string }) {
+export function DateField({ which, label = DATE_LABELS[which], value, onChange, hint }: { which: DateKey; label?: string; value: number; onChange: (at: number) => void; hint?: string }) {
   return (
     <Field
       type="datetime-local"
-      label={DATE_LABELS[which]}
+      label={label}
       value={toLocalInput(value)}
       onChange={(v) => {
         const at = fromLocalInput(v);
         if (at !== null) onChange(at);
       }}
-      disabled={disabled}
       hint={hint}
     />
+  );
+}
+
+export interface DateRow {
+  which: DateKey;
+  value: number;
+  hint?: string;
+  /** A date that has passed can be read but not changed. */
+  passed?: boolean;
+}
+
+/** A round's dates as one list to read. Pressing a date opens it to change, one at a time. */
+export function DateList({ rows, onChange }: { rows: DateRow[]; onChange: (which: DateKey, at: number) => void }) {
+  const [open, setOpen] = useState<DateKey | null>(null);
+  const id = useId();
+  const editor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) editor.current?.querySelector("input")?.focus();
+  }, [open]);
+  return (
+    <ul className={s.dates}>
+      {rows.map((r) => {
+        const label = DATE_LABELS[r.which];
+        const date = <span className={s.dateValue}>{dateLine(r.value, { time: true })}</span>;
+        if (r.passed)
+          return (
+            <li key={r.which} className={`${s.dateRow} ${s.datePassed}`}>
+              <span>{label} (passed)</span>
+              {date}
+            </li>
+          );
+        const shown = open === r.which;
+        return (
+          <li key={r.which}>
+            <button type="button" className={s.dateRow} aria-expanded={shown} aria-controls={shown ? `${id}-${r.which}` : undefined} onClick={() => setOpen(shown ? null : r.which)}>
+              <span>{label}</span>
+              {date}
+            </button>
+            {shown ? (
+              <div ref={editor} id={`${id}-${r.which}`} className={s.dateEdit} role="group" aria-label={label}>
+                <DateField which={r.which} label="Date and time" value={r.value} onChange={(at) => onChange(r.which, at)} hint={r.hint} />
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

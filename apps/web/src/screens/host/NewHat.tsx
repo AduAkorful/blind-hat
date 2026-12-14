@@ -8,6 +8,7 @@ import { useJob, useNow, useRead, useRound, useServices, useWallet } from "../..
 import {
   type Draft,
   type DraftStep,
+  datesProblem,
   draftFrom,
   draftProblem,
   invitees,
@@ -29,7 +30,7 @@ import { Screen } from "../../ui/parts/Screen.tsx";
 import { aboutGnot, occasionWords, problemWords } from "../../ui/words.ts";
 import { CalendarButton } from "../round/RoundBits.tsx";
 import { WalletCorner } from "../WalletCorner.tsx";
-import { DateField, Stepper, ThemePicker, copyText } from "./HostBits.tsx";
+import { DateList, Stepper, ThemePicker, copyText } from "./HostBits.tsx";
 import s from "./host.module.css";
 
 type Step = DraftStep | "review";
@@ -135,7 +136,7 @@ function Form({
   const foot =
     step === "review" ? null : (
       <>
-        {tried && problem ? <p className={s.problem} role="alert">{problem}</p> : null}
+        {tried && problem && !(step === "round" && problem === datesProblem(d, now, sv.cfg.timing)) ? <p className={s.problem} role="alert">{problem}</p> : null}
         <Button onClick={next}>{NEXT[step]}</Button>
         {n > 1 ? (
           <Button kind="secondary" onClick={() => go(STEPS[n - 2]!)}>
@@ -145,7 +146,7 @@ function Form({
       </>
     );
 
-  if (step === "round") return <RoundStep d={d} put={put} list={list} eyebrow={eyebrow} foot={foot} />;
+  if (step === "round") return <RoundStep d={d} put={put} list={list} eyebrow={eyebrow} foot={foot} dates={datesProblem(d, now, sv.cfg.timing)} />;
   if (step === "people") return <PeopleStep d={d} put={put} eyebrow={eyebrow} foot={foot} />;
   if (step === "pots") return <PotsStep d={d} put={put} eyebrow={eyebrow} foot={foot} />;
   return <Review d={d} list={list} eyebrow={eyebrow} onBack={() => go("pots")} made={made} setMade={setMade} onMade={onMade} />;
@@ -168,7 +169,7 @@ function useHostName(): string {
   return p.value?.nickname || "The host";
 }
 
-function RoundStep({ d, put, list, eyebrow, foot }: StepProps & { list: DesignsView }) {
+function RoundStep({ d, put, list, eyebrow, foot, dates }: StepProps & { list: DesignsView; dates: string | null }) {
   const host = useHostName();
   return (
     <Screen
@@ -212,12 +213,23 @@ function RoundStep({ d, put, list, eyebrow, foot }: StepProps & { list: DesignsV
           </label>
         </div>
         <Field label="House rules" value={d.rules} onChange={(rules) => put({ rules })} rows={3} maxBytes={LIMITS.rules - (d.budget.trim() ? new TextEncoder().encode(`Budget: ${d.budget.trim()}\n`).length : 0)} isPublic="Anyone can read the rules" placeholder="Wrap it, bring it on exchange day, keep it a secret." />
-        <div className={s.dates}>
-          <DateField which="registerBy" value={d.registerBy} onChange={(registerBy) => put({ registerBy })} hint="After this, nobody new can join." />
-          <DateField which="drawBy" value={d.drawBy} onChange={(drawBy) => put({ drawBy })} hint="After you start, each person opens their card by then." />
-          <DateField which="exchangeAt" value={d.exchangeAt} onChange={(exchangeAt) => put({ exchangeAt })} />
-          {d.reveal ? <DateField which="revealAt" value={d.revealAt} onChange={(revealAt) => put({ revealAt })} hint="Guesses run from exchange day until then." /> : null}
-        </div>
+        <fieldset className={s.group}>
+          <legend className={s.legend}>Dates</legend>
+          <DateList
+            rows={[
+              { which: "registerBy", value: d.registerBy, hint: "After this, nobody new can join." },
+              { which: "drawBy", value: d.drawBy, hint: "After you start, each person opens their card by then." },
+              { which: "exchangeAt", value: d.exchangeAt, hint: "The day you hand over the gifts." },
+              ...(d.reveal ? [{ which: "revealAt" as const, value: d.revealAt, hint: "Guesses run from exchange day until then." }] : []),
+            ]}
+            onChange={(which, at) => put({ [which]: at })}
+          />
+          {dates ? (
+            <p className={s.problem} role="status">
+              {dates}
+            </p>
+          ) : null}
+        </fieldset>
         {d.occasion ? <ThemePicker design={designOf(d, list)} occasion={d.occasion} value={d.theme} onChange={(theme) => put({ theme })} /> : null}
       </div>
     </Screen>

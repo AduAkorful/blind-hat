@@ -101,6 +101,7 @@ describe("draftProblem", () => {
     expect(draftProblem({ ...ok, title: " " }, "round", NOW, HOST, REALM_TIMING)).toMatch(/name/);
     expect(draftProblem({ ...ok, registerBy: NOW - 1 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/future/);
     expect(draftProblem({ ...ok, drawBy: ok.registerBy + 3600 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/a day/);
+    expect(draftProblem({ ...ok, drawBy: ok.registerBy - 3600 }, "round", NOW, HOST, REALM_TIMING)).toBe("“Open your card by” comes after “Names in by”.");
     expect(draftProblem({ ...ok, exchangeAt: ok.drawBy - 1 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/Exchange/);
     expect(draftProblem({ ...ok, revealAt: ok.exchangeAt - 1 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/Reveal/);
     // With reveal night off, its date no longer matters.

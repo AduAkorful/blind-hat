@@ -21,7 +21,7 @@ import { CalendarButton, HatNotice, RoundDates, eyebrowOf } from "../round/Round
 import { slotsOf } from "../round/Exchange.tsx";
 import type { RoundProps } from "../round/shared.ts";
 import { WalletCorner } from "../WalletCorner.tsx";
-import { DateField, type DateKey, Stepper, copyText, useAct } from "./HostBits.tsx";
+import { DateField, DateList, type DateKey, Stepper, copyText, useAct } from "./HostBits.tsx";
 import s from "./host.module.css";
 
 /** `/r/<id>/host`: the room, for the round's host only. */
@@ -374,9 +374,7 @@ function DatesSheet({ round: r, now, open, onClose, onSaved }: { round: RoundVie
     <Sheet open={open} onClose={onClose} title="Change dates">
       <div className={s.sheetBody}>
         <p className={s.small}>Dates can only move later, and one that has passed stays as it was.</p>
-        {keys.map((k) => (
-          <DateField key={k} which={k} value={d[k]} disabled={r[k] <= now} onChange={(at) => setD({ ...d, [k]: at })} />
-        ))}
+        <DateList rows={keys.map((k) => ({ which: k, value: d[k], passed: r[k] <= now }))} onChange={(k, at) => setD({ ...d, [k]: at })} />
         {act.problem ? <p className={s.problem}>{act.problem}</p> : null}
         <Button busy={act.busy ? "Waiting for your wallet…" : undefined} onClick={save}>
           Save the dates
