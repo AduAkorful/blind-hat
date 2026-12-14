@@ -60,21 +60,31 @@ type Fetch = (url: string, init?: { method?: string; headers?: Record<string, st
   json(): Promise<unknown>;
 }>;
 
+/** How long a read waits: a free host that has gone to sleep can take a minute to wake, and the chain can answer instead. */
+const READ_WAIT_MS = 6000;
+
 export class Backend {
   readonly url: string;
   private readonly fetch: Fetch;
+  private readonly waitMs: number;
 
-  constructor(url: string, fetchFn: Fetch = (u, i) => globalThis.fetch(u, i)) {
+  constructor(url: string, fetchFn: Fetch = (u, i) => globalThis.fetch(u, i), waitMs = READ_WAIT_MS) {
     this.url = url.replace(/\/$/, "");
     this.fetch = fetchFn;
+    this.waitMs = waitMs;
   }
 
   private async get<T>(path: string): Promise<T | null> {
     let res;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      res = await this.fetch(`${this.url}${path}`);
+      // The request itself goes on, so it still wakes a sleeping service for the next read.
+      const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error("late")), this.waitMs)));
+      res = await Promise.race([this.fetch(`${this.url}${path}`), late]);
     } catch {
       throw new Problem("network", "The checking service could not be reached.");
+    } finally {
+      clearTimeout(timer);
     }
     if (res.status === 404) return null;
     const body = (await res.json().catch(() => ({}))) as { error?: string };

@@ -110,19 +110,20 @@ export class Reads {
     return raw ? (JSON.parse(raw) as number[]) : [];
   }
 
-  /** The wallet's rounds: from the service when it answers, else the rounds this browser remembers. */
+  /** The wallet's rounds: from the service when it answers, plus any this browser remembers that it has not read yet. */
   async walletRounds(wallet: string): Promise<WalletRound[]> {
+    let known: WalletRound[] = [];
     if (this.backend) {
       try {
-        const rounds = await this.backend.walletRounds(wallet);
-        for (const r of rounds) await this.remember(wallet, r.id);
-        return rounds;
+        known = await this.backend.walletRounds(wallet);
+        for (const r of known) await this.remember(wallet, r.id);
       } catch {
-        // fall through to the rounds this browser knows
+        // the rounds this browser knows will do
       }
     }
-    const rounds = await Promise.all((await this.remembered(wallet)).map((id) => this.round(id).catch(() => null)));
-    return rounds
+    const missing = (await this.remembered(wallet)).filter((id) => !known.some((r) => r.id === id));
+    const rounds = await Promise.all(missing.map((id) => this.round(id).catch(() => null)));
+    const read = rounds
       .filter((r): r is RoundView => r !== null)
       .map((r) => ({
         id: r.id,
@@ -133,6 +134,7 @@ export class Reads {
         roles: [...(r.host === wallet ? ["host"] : []), ...(r.members.some((m) => m.addr === wallet) ? ["member"] : [])],
         exchangeAt: r.exchangeAt,
       }));
+    return [...known, ...read];
   }
 
   /** The wallet's rounds in full, a few at a time; a round that cannot be read is counted, not fatal. */
