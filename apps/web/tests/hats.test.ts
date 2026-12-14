@@ -28,7 +28,7 @@ describe("hatLine", () => {
     const drawn = { ...started, roundSeed: "ab", members: [m(ME, { opened: true })] };
     expect(hatLine(round(drawn), ME, T).needsYou).toBe(false);
     expect(hatLine(round(drawn), ME, T + 5 * D + 1).line).toMatch(/Guess/);
-    expect(hatLine(round({ ...drawn, revealAt: 0 }), ME, T + 5 * D + 1).line).toBe("Keep your ornament.");
+    expect(hatLine(round({ ...drawn, revealAt: 0 }), ME, T + 5 * D + 1).line).toBe("Make your keepsake.");
     expect(hatLine(round(drawn), ME, T + 6 * D + 1).line).toMatch(/show your card/);
     const night = { ...drawn, members: [m(ME, { opened: true, card: 0 })] };
     expect(hatLine(round(night), ME, T + 6 * D + 1).section).toBe("play");

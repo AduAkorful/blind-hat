@@ -97,6 +97,7 @@ describe("draftProblem", () => {
   });
 
   it("asks for a name and dates in order", () => {
+    expect(draftProblem({ ...ok, occasion: "" }, "round", NOW, HOST, REALM_TIMING)).toMatch(/occasion/);
     expect(draftProblem({ ...ok, title: " " }, "round", NOW, HOST, REALM_TIMING)).toMatch(/name/);
     expect(draftProblem({ ...ok, registerBy: NOW - 1 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/future/);
     expect(draftProblem({ ...ok, drawBy: ok.registerBy + 3600 }, "round", NOW, HOST, REALM_TIMING)).toMatch(/a day/);

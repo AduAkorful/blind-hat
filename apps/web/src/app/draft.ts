@@ -142,6 +142,7 @@ const bytes = (s: string): number => new TextEncoder().encode(s).length;
 /** What stops the host leaving a step, in the app's voice; null when it is ready. */
 export function draftProblem(d: Draft, step: DraftStep, now: number, host: string | null, timing: Pick<Timing, "drawLead">): string | null {
   if (step === "round") {
+    if (d.occasion === "") return "Pick an occasion.";
     if (d.title.trim() === "") return "Give the round a name.";
     if (bytes(d.title.trim()) > LIMITS.title) return `The name is too long: at most ${LIMITS.title} characters.`;
     if (bytes(rulesOf(d)) > LIMITS.rules) return "The budget and rules are too long together.";

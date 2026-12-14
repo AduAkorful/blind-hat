@@ -74,7 +74,7 @@ const RULES: Rule[] = [
   [/^Not everyone has opened yet\.$/, "Your person shows once everyone has opened their card."],
   [/^Guesses run from exchange day until reveal night\.$/, "Guessing opens on exchange day and closes on reveal night."],
   [/^Reveals open on reveal night\.$/, "Revealing opens on reveal night."],
-  [/^Keepsakes are made from exchange day\.$/, "Your ornament can be made from exchange day."],
+  [/^Keepsakes are made from exchange day\.$/, "Your keepsake can be made from exchange day."],
   [/^Only the host can do this\.$/, "Only the host can do this."],
   [/^Dates can only move later: (.+)\.$/, (m) => `Dates can only move later. Set “${dateLabel(m[1]!)}” back to where it was or later.`],
   [/^This date has passed and cannot change: (.+)\.$/, (m) => `“${dateLabel(m[1]!)}” has passed, so it stays as it was.`],

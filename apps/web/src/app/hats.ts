@@ -3,6 +3,7 @@
 import type { RoundView } from "@blind-hat/chain";
 import { dateLine } from "../ui/parts/DateLine.tsx";
 import { activeOf, opensOf, stageOf } from "./stage.ts";
+import { occasionWords } from "../ui/words.ts";
 
 export interface HatLine {
   /** "play" while the hat still has something to do; "done" once it is over or this wallet is out. */
@@ -61,9 +62,9 @@ export function hatLine(round: RoundView, me: string, now: number): HatLine {
         case "person":
           return play(`Your person is ready. Exchange day is ${dateLine(round.exchangeAt)}.`);
         case "guess":
-          return play("Guess your Santa, or keep your ornament.", true);
+          return play(`Guess your ${occasionWords(round.occasion).giver}, or just make your keepsake.`, true);
         case "keep":
-          return play("Keep your ornament.", true);
+          return play("Make your keepsake.", true);
         case "reveal":
           return play("Reveal night: show your card.", true);
         case "night":
