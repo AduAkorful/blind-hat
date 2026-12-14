@@ -8,6 +8,7 @@
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
     "key": "node scripts/key.ts",
+    "secrets": "node scripts/secrets.ts",
     "test": "vitest run --passWithNoTests --testTimeout=600000"
   },
   "dependencies": {
