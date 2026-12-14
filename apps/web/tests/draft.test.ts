@@ -2,7 +2,11 @@ import { type MemberView, type RoundView, testAddress } from "@blind-hat/chain";
 import { REALM_TIMING } from "@blind-hat/client";
 import { describe, expect, it } from "vitest";
 import {
+  DATE_STEPS,
   dayAt,
+  daysOf,
+  datesProblem,
+  moveDate,
   defaultDates,
   draftFrom,
   draftProblem,
@@ -41,6 +45,48 @@ describe("dates", () => {
     expect(fromLocalInput(toLocalInput(at))).toBe(at);
     expect(fromLocalInput("")).toBeNull();
     expect(fromLocalInput("tomorrow")).toBeNull();
+  });
+});
+
+describe("moving a date", () => {
+  const base = defaultDates(NOW);
+  const gaps = (d: typeof base) => DATE_STEPS.map((x) => daysOf(d, x.key, NOW, REALM_TIMING));
+  const fine = (d: typeof base) => datesProblem({ ...d, reveal: true }, NOW, REALM_TIMING);
+
+  it("reads the defaults as a week each", () => expect(gaps(base)).toEqual([7, 7, 7, 7]));
+
+  it("keeps every pair of choices in order", () => {
+    for (const a of DATE_STEPS)
+      for (const n of a.days)
+        for (const b of DATE_STEPS)
+          for (const m of b.days) {
+            const d = moveDate(moveDate(base, a.key, { days: n }, NOW, REALM_TIMING), b.key, { days: m }, NOW, REALM_TIMING);
+            expect(fine(d)).toBeNull();
+            expect(daysOf(d, b.key, NOW, REALM_TIMING)).toBe(m);
+          }
+  });
+
+  it("carries the later dates along at the same distance", () => {
+    expect(gaps(moveDate(base, "registerBy", { days: 3 }, NOW, REALM_TIMING))).toEqual([3, 7, 7, 7]);
+  });
+
+  it("leaves a later date picked by hand where it is while it still fits", () => {
+    const at = dayAt(NOW, 24, 15);
+    const d = moveDate(base, "exchangeAt", { at }, NOW, REALM_TIMING);
+    expect(moveDate(d, "registerBy", { days: 3 }, NOW, REALM_TIMING).exchangeAt).toBe(at);
+    expect(moveDate(d, "registerBy", { days: 30 }, NOW, REALM_TIMING).exchangeAt).toBeGreaterThan(at);
+  });
+
+  it("brings the earlier dates forward for a near exchange day", () => {
+    const at = dayAt(NOW, 5, 15);
+    const d = moveDate(base, "exchangeAt", { at }, NOW, REALM_TIMING);
+    expect(d.exchangeAt).toBe(at);
+    expect(fine(d)).toBeNull();
+  });
+
+  it("leaves a full day to open after names close late in the evening", () => {
+    const d = moveDate(moveDate(base, "registerBy", { at: dayAt(NOW, 7, 23) }, NOW, REALM_TIMING), "drawBy", { days: 1 }, NOW, REALM_TIMING);
+    expect(fine(d)).toBeNull();
   });
 });
 

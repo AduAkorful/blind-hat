@@ -2,7 +2,7 @@
 import type { Input } from "@blind-hat/ornament";
 import { designs } from "@blind-hat/ornament";
 import { useEffect, useId, useRef, useState } from "react";
-import { fromLocalInput, toLocalInput } from "../../app/draft.ts";
+import { DATE_STEPS, type DateKey, type Dates, daysOf, fromLocalInput, moveDate, toLocalInput } from "../../app/draft.ts";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
 import { Ornament } from "../../ui/parts/Ornament.tsx";
@@ -117,8 +117,6 @@ export function Stepper({ label, value, onChange, min = 0, max = 100, hint }: { 
   );
 }
 
-export type DateKey = keyof typeof DATE_LABELS;
-
 /** A date and time field over Unix seconds. An unreadable entry leaves the value as it was. */
 export function DateField({ which, label = DATE_LABELS[which], value, onChange, hint }: { which: DateKey; label?: string; value: number; onChange: (at: number) => void; hint?: string }) {
   return (
@@ -138,7 +136,6 @@ export function DateField({ which, label = DATE_LABELS[which], value, onChange, 
 export interface DateRow {
   which: DateKey;
   value: number;
-  hint?: string;
   /** A date that has passed can be read but not changed. */
   passed?: boolean;
 }
@@ -172,7 +169,73 @@ export function DateList({ rows, onChange }: { rows: DateRow[]; onChange: (which
             </button>
             {shown ? (
               <div ref={editor} id={`${id}-${r.which}`} className={s.dateEdit} role="group" aria-label={label}>
-                <DateField which={r.which} label="Date and time" value={r.value} onChange={(at) => onChange(r.which, at)} hint={r.hint} />
+                <DateField which={r.which} label="Date and time" value={r.value} onChange={(at) => onChange(r.which, at)} />
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const daysText = (days: number, first: boolean): string => {
+  if (days === 0) return "The same day";
+  const span = days === 30 ? "30 days" : days % 7 === 0 ? (days === 7 ? "1 week" : `${days / 7} weeks`) : days === 1 ? "1 day" : `${days} days`;
+  if (first) return days === 1 ? "Tomorrow" : `In ${span}`;
+  return `${span} later`;
+};
+
+/** A new round's dates: each a number of days after the one before, or a day picked by hand. Moving one moves the rest to fit. */
+export function DatePlan({ dates, reveal, now, drawLead, onChange }: { dates: Dates; reveal: boolean; now: number; drawLead: number; onChange: (d: Dates) => void }) {
+  const id = useId();
+  const [picking, setPicking] = useState<DateKey | null>(null);
+  // Typing a date passes through wrong ones ("2" before "2026"), so every keystroke moves the dates as they were at first.
+  const before = useRef(dates);
+  return (
+    <ul className={s.dates}>
+      {DATE_STEPS.filter((x) => reveal || x.key !== "revealAt").map(({ key, days }, i) => {
+        const match = picking === key ? null : daysOf(dates, key, now, { drawLead });
+        return (
+          <li key={key} className={s.planRow}>
+            <label htmlFor={`${id}-${key}`} className={s.planLabel}>
+              {DATE_LABELS[key]}
+              <span className={s.planDate}>{dateLine(dates[key], { time: true })}</span>
+            </label>
+            <select
+              id={`${id}-${key}`}
+              className={s.select}
+              value={match ?? "pick"}
+              onChange={(e) => {
+                if (e.target.value === "pick") return setPicking(key);
+                setPicking(null);
+                onChange(moveDate(dates, key, { days: Number(e.target.value) }, now, { drawLead }));
+              }}
+            >
+              {days.map((n) => (
+                <option key={n} value={n}>
+                  {daysText(n, i === 0)}
+                </option>
+              ))}
+              <option value="pick">Pick a date…</option>
+            </select>
+            {match === null ? (
+              <div className={s.planPick} 
+                onFocus={() => {
+                  before.current = dates;
+                  setPicking(key);
+                }}
+              >
+                <input
+                  type="datetime-local"
+                  className={s.select}
+                  aria-label={`${DATE_LABELS[key]}: date and time`}
+                  value={toLocalInput(dates[key])}
+                  onChange={(e) => {
+                    const at = fromLocalInput(e.target.value);
+                    if (at !== null) onChange(moveDate(before.current, key, { at }, now, { drawLead }));
+                  }}
+                />
               </div>
             ) : null}
           </li>

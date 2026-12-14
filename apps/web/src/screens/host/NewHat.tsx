@@ -9,6 +9,7 @@ import {
   type Draft,
   type DraftStep,
   datesProblem,
+  defaultDates,
   draftFrom,
   draftProblem,
   invitees,
@@ -30,7 +31,7 @@ import { Screen } from "../../ui/parts/Screen.tsx";
 import { aboutGnot, occasionWords, problemWords } from "../../ui/words.ts";
 import { CalendarButton } from "../round/RoundBits.tsx";
 import { WalletCorner } from "../WalletCorner.tsx";
-import { DateList, Stepper, ThemePicker, copyText } from "./HostBits.tsx";
+import { DatePlan, Stepper, ThemePicker, copyText } from "./HostBits.tsx";
 import s from "./host.module.css";
 
 type Step = DraftStep | "review";
@@ -46,7 +47,12 @@ export function NewHat({ from }: { from: number | null }) {
   const source = useRead(from ? `round:${from}` : null, () => sv.reads.round(from!));
   const key = `blindhat:draft:${from ?? "new"}`;
   const [saved] = useState(() => readSaved(stored(key)));
-  const [draft, setDraft] = useState<Draft | null>(saved?.draft ?? null);
+  const [draft, setDraft] = useState<Draft | null>(() => {
+    if (!saved) return null;
+    // Dates saved days ago may have passed by now; a round already made keeps the ones it has.
+    const stale = saved.made === null && datesProblem(saved.draft, now, sv.cfg.timing);
+    return stale ? { ...saved.draft, ...defaultDates(now) } : saved.draft;
+  });
   // The round, once Create went through: trying again, even after a reload, only sends the invitations.
   const [roundId, setRoundId] = useState<number | null>(saved?.made ?? null);
   const [made, setMade] = useState<{ id: number; links: string[]; wallets: number } | null>(null);
@@ -136,7 +142,7 @@ function Form({
   const foot =
     step === "review" ? null : (
       <>
-        {tried && problem && !(step === "round" && problem === datesProblem(d, now, sv.cfg.timing)) ? <p className={s.problem} role="alert">{problem}</p> : null}
+        {tried && problem ? <p className={s.problem} role="alert">{problem}</p> : null}
         <Button onClick={next}>{NEXT[step]}</Button>
         {n > 1 ? (
           <Button kind="secondary" onClick={() => go(STEPS[n - 2]!)}>
@@ -146,7 +152,7 @@ function Form({
       </>
     );
 
-  if (step === "round") return <RoundStep d={d} put={put} list={list} eyebrow={eyebrow} foot={foot} dates={datesProblem(d, now, sv.cfg.timing)} />;
+  if (step === "round") return <RoundStep d={d} put={put} list={list} eyebrow={eyebrow} foot={foot} now={now} drawLead={sv.cfg.timing.drawLead} dates={tried && problem ? null : datesProblem(d, now, sv.cfg.timing)} />;
   if (step === "people") return <PeopleStep d={d} put={put} eyebrow={eyebrow} foot={foot} />;
   if (step === "pots") return <PotsStep d={d} put={put} eyebrow={eyebrow} foot={foot} />;
   return <Review d={d} list={list} eyebrow={eyebrow} onBack={() => go("pots")} made={made} setMade={setMade} onMade={onMade} />;
@@ -169,7 +175,7 @@ function useHostName(): string {
   return p.value?.nickname || "The host";
 }
 
-function RoundStep({ d, put, list, eyebrow, foot, dates }: StepProps & { list: DesignsView; dates: string | null }) {
+function RoundStep({ d, put, list, eyebrow, foot, now, drawLead, dates }: StepProps & { list: DesignsView; now: number; drawLead: number; dates: string | null }) {
   const host = useHostName();
   return (
     <Screen
@@ -215,15 +221,7 @@ function RoundStep({ d, put, list, eyebrow, foot, dates }: StepProps & { list: D
         <Field label="House rules" value={d.rules} onChange={(rules) => put({ rules })} rows={3} maxBytes={LIMITS.rules - (d.budget.trim() ? new TextEncoder().encode(`Budget: ${d.budget.trim()}\n`).length : 0)} isPublic="Anyone can read the rules" placeholder="Wrap it, bring it on exchange day, keep it a secret." />
         <fieldset className={s.group}>
           <legend className={s.legend}>Dates</legend>
-          <DateList
-            rows={[
-              { which: "registerBy", value: d.registerBy, hint: "After this, nobody new can join." },
-              { which: "drawBy", value: d.drawBy, hint: "After you start, each person opens their card by then." },
-              { which: "exchangeAt", value: d.exchangeAt, hint: "The day you hand over the gifts." },
-              ...(d.reveal ? [{ which: "revealAt" as const, value: d.revealAt, hint: "Guesses run from exchange day until then." }] : []),
-            ]}
-            onChange={(which, at) => put({ [which]: at })}
-          />
+          <DatePlan dates={d} reveal={d.reveal} now={now} drawLead={drawLead} onChange={put} />
           {dates ? (
             <p className={s.problem} role="status">
               {dates}

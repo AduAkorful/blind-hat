@@ -361,3 +361,50 @@ button.dateRow[aria-expanded="true"] .dateValue {
   flex-direction: column;
   gap: var(--gap-l);
 }
+
+/* A new round's dates: what it is and the day it lands on, with the choice beside it. */
+.planRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--gap-s) var(--gap-m);
+  padding: 12px 0;
+}
+
+.planLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ink);
+}
+
+.planDate {
+  font-size: var(--fs-small);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.select {
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--ground-lo);
+  color: var(--ink);
+  font: 400 var(--fs-body) / 1.3 var(--sans);
+  cursor: pointer;
+}
+
+.select:hover {
+  border-color: var(--line);
+}
+
+select.select {
+  width: 160px;
+}
+
+.planPick {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}

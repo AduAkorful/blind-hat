@@ -46,6 +46,52 @@ export function defaultDates(now: number): Pick<Draft, "registerBy" | "drawBy" |
   return { registerBy: dayAt(now, 7, 18), drawBy: dayAt(now, 14, 18), exchangeAt: dayAt(now, 21, 12), revealAt: dayAt(now, 28, 19) };
 }
 
+export type DateKey = "registerBy" | "drawBy" | "exchangeAt" | "revealAt";
+export type Dates = Pick<Draft, DateKey>;
+
+/** In order, with the usual hour of each and the choices of days after the one before (the first counts from today). */
+export const DATE_STEPS: { key: DateKey; hour: number; days: number[] }[] = [
+  { key: "registerBy", hour: 18, days: [1, 2, 3, 5, 7, 14, 21, 30] },
+  { key: "drawBy", hour: 18, days: [1, 2, 3, 5, 7, 14] },
+  { key: "exchangeAt", hour: 12, days: [1, 2, 3, 5, 7, 14, 21, 30] },
+  { key: "revealAt", hour: 19, days: [0, 1, 2, 3, 5, 7, 14] },
+];
+
+/** Date `i` when it is `days` after the one before it, and never sooner than the rules allow. */
+function dateAfter(d: Dates, i: number, days: number, now: number, lead: number): number {
+  const before = i === 0 ? now : d[DATE_STEPS[i - 1]!.key];
+  return Math.max(dayAt(before, days, DATE_STEPS[i]!.hour), i === 1 ? before + lead : before);
+}
+
+/** The choice of days a date matches, or null for a date picked by hand. */
+export function daysOf(d: Dates, key: DateKey, now: number, timing: Pick<Timing, "drawLead">): number | null {
+  const i = DATE_STEPS.findIndex((x) => x.key === key);
+  return DATE_STEPS[i]!.days.find((n) => dateAfter(d, i, n, now, timing.drawLead) === d[key]) ?? null;
+}
+
+/**
+ * One date moved, to a number of days or to an exact time, and the others kept
+ * in order: later ones keep their distance, a later one picked by hand moves
+ * only when it has to, and earlier ones come forward only when they are in the way.
+ */
+export function moveDate(d: Dates, key: DateKey, to: { days: number } | { at: number }, now: number, timing: Pick<Timing, "drawLead">): Dates {
+  const lead = timing.drawLead;
+  const i = DATE_STEPS.findIndex((x) => x.key === key);
+  const gaps = DATE_STEPS.map((x) => daysOf(d, x.key, now, timing));
+  const out: Dates = { registerBy: d.registerBy, drawBy: d.drawBy, exchangeAt: d.exchangeAt, revealAt: d.revealAt };
+  out[key] = "at" in to ? to.at : dateAfter(out, i, to.days, now, lead);
+  if (i === 3 && out.exchangeAt > out.revealAt) out.exchangeAt = Math.min(dayAt(out.revealAt, 0, 12), out.revealAt);
+  if (i >= 2 && out.drawBy > out.exchangeAt) out.drawBy = dayAt(out.exchangeAt, -1, 18);
+  if (i >= 1 && out.registerBy > out.drawBy - lead) out.registerBy = Math.min(dayAt(out.drawBy, -1, 18), out.drawBy - lead);
+  for (let j = i + 1; j < DATE_STEPS.length; j++) {
+    const { key: k, days } = DATE_STEPS[j]!;
+    const gap = gaps[j] ?? null;
+    if (gap !== null) out[k] = dateAfter(out, j, gap, now, lead);
+    else out[k] = Math.max(out[k], dateAfter(out, j, days[0]!, now, lead));
+  }
+  return out;
+}
+
 export function newDraft(now: number, occasion: string): Draft {
   return {
     occasion,

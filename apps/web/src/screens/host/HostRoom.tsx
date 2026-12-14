@@ -5,7 +5,7 @@ import type { RoundView } from "@blind-hat/chain";
 import { type RoundChecks, flows, gnot, isDetective, keptLinks, linkKeyHex, linkUrl, startProblem } from "@blind-hat/client";
 import { type ReactNode, useState } from "react";
 import { useNow, useRead, useRound, useServices, useWallet } from "../../app/context.tsx";
-import { redrawDefault, walletsOf } from "../../app/draft.ts";
+import { type DateKey, redrawDefault, walletsOf } from "../../app/draft.ts";
 import { Link, navigate } from "../../app/route.tsx";
 import { activeOf, memberOf, opensOf, revealsOf, seatsOf, shortAddress } from "../../app/stage.ts";
 import { Circle, CircleList } from "../../ui/parts/Circle.tsx";
@@ -21,7 +21,7 @@ import { CalendarButton, HatNotice, RoundDates, eyebrowOf } from "../round/Round
 import { slotsOf } from "../round/Exchange.tsx";
 import type { RoundProps } from "../round/shared.ts";
 import { WalletCorner } from "../WalletCorner.tsx";
-import { DateField, DateList, type DateKey, Stepper, copyText, useAct } from "./HostBits.tsx";
+import { DateField, DateList, Stepper, copyText, useAct } from "./HostBits.tsx";
 import s from "./host.module.css";
 
 /** `/r/<id>/host`: the room, for the round's host only. */
