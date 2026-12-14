@@ -2,7 +2,7 @@
 
 Gift draws on gno.land that nobody can peek at, not even the host. Secret Santa is the first occasion.
 
-Everyone's browser shuffles and locks the hat when they register, so no single person, server or realm ever knows who drew whom. You only learn your own match. After the exchange, members can guess their Santa, reveal on reveal night, and keep a one-of-a-kind ornament for the round.
+Everyone's browser shuffles and locks the hat when they register, so no single person, server or realm ever knows who drew whom. You only learn your own match. After the exchange, members can guess who had them, reveal on reveal night, and keep a one-of-a-kind ornament for the round.
 
 ## Status
 
