@@ -64,7 +64,7 @@ function HostCorner({ round }: { round: RoundView }) {
         </Button>
       ) : round.startedAt === 0 && round.invited.some((i) => i.addr === me) ? (
         <Button kind="secondary" small onClick={() => navigate(`/r/${round.id}`)}>
-          Put my card in
+          Your card
         </Button>
       ) : null}
       <WalletCorner />

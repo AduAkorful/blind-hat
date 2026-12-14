@@ -9,7 +9,6 @@
 .bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--gap-m);
   min-height: 68px;
   padding: 0 var(--page-x);
@@ -26,9 +25,51 @@
   text-decoration: none;
 }
 
-/* A host's extra button beside the bell and the wallet leaves a phone no room for the name; the mark stays. */
+.hats {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font: 500 16px / 1 var(--sans);
+  white-space: nowrap;
+  color: var(--mute);
+  text-decoration: none;
+}
+
+.hats:hover {
+  color: var(--ink);
+}
+
+.hats[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+@media (min-width: 760px) {
+  .hats {
+    margin-left: var(--gap-m);
+  }
+}
+
+/* The link to your hats, the bell and the wallet leave a phone no room for the name; the mark stays. */
 @media (max-width: 479px) {
-  .bar:has(.corner > span > span) .name {
+  .bar {
+    gap: var(--gap-s);
+  }
+
+  /* Two buttons and the bell side by side: the host's own, and Reconnect. */
+  .corner > span:has(> button):has(> span > button + button) {
+    gap: 2px;
+  }
+
+  .corner > span:has(> button):has(> span > button + button) button {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  .bar:has(.hats) .name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -40,6 +81,7 @@
 .corner {
   display: flex;
   align-items: center;
+  margin-left: auto;
   gap: var(--gap-s);
 }
 

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { Link } from "../../app/route.tsx";
+import { useWallet } from "../../app/context.tsx";
+import { Link, useRoute } from "../../app/route.tsx";
 import { Mark } from "./Mark.tsx";
 import s from "./Screen.module.css";
 
@@ -31,6 +32,17 @@ export interface ScreenProps {
   /** The top bar's right side, such as the wallet. */
   corner?: ReactNode;
   children?: ReactNode;
+}
+
+/** The way to your hats from any page, once this browser knows a wallet. */
+function HatsLink() {
+  const home = useRoute().name === "home";
+  if (!useWallet().address) return null;
+  return (
+    <Link to="/" className={s.hats} aria-current={home ? "page" : undefined}>
+      Your hats
+    </Link>
+  );
 }
 
 /** Set once the first screen has shown, so a page load keeps the browser's own focus. */
@@ -66,6 +78,7 @@ export function Screen({ layout = "center", eyebrow, title, lede, art, artFirst,
           <Mark />
           <span className={s.name}>Blind Hat</span>
         </Link>
+        {corner ? <HatsLink /> : null}
         {corner ? <div className={s.corner}>{corner}</div> : null}
       </nav>
       <main className={[s.page, s[layout], artFirst ? s.artFirst : "", artRight ? s.artRight : ""].join(" ")} id="main" tabIndex={-1}>
