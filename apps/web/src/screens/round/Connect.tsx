@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useAdena, useServices, useWallet } from "../../app/context.tsx";
-import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
+import { InHat } from "../../ui/parts/InHat.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { Notice, Small } from "../../ui/parts/Panel.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { Seal } from "../../ui/parts/Seal.tsx";
+import { Slip } from "../../ui/parts/Slip.tsx";
 import { problemWords } from "../../ui/words.ts";
 import { eyebrowOf } from "./RoundBits.tsx";
 import s from "./round.module.css";
@@ -73,9 +73,9 @@ export function Connect({ round, onBack }: RoundProps & { onBack?: () => void })
       title={w.status === "known" ? "Reconnect your wallet" : "Connect your wallet"}
       lede="Connecting shares your wallet's address with this page. Nothing is sent until you say so."
       art={
-        <ArchFrame closed className={s.card}>
-          <Seal size={88} label="A sealed card" />
-        </ArchFrame>
+        <InHat className={s.card}>
+          <Slip label="A sealed card" />
+        </InHat>
       }
       artFirst
       foot={

@@ -11,7 +11,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: ReactNode;
 }
 
-/** A button. Primary is the gold step forward; one per screen. */
+/** A button. Primary is the coral step forward; one per screen. */
 export function Button({ kind = "primary", small, busy, className, children, disabled, type = "button", ...rest }: ButtonProps) {
   const cls = [s.button, s[kind], small ? s.small : "", className ?? ""].join(" ");
   return (

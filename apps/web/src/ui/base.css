@@ -15,9 +15,9 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background: radial-gradient(120% 70% at 50% 0%, var(--ox-2) 0%, var(--ox-1) 55%, var(--ox-0) 100%) fixed var(--ox-0);
-  color: var(--cream);
-  font: 300 var(--fs-body) / 1.55 var(--sans);
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--fs-body) / 1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -53,13 +53,13 @@ svg {
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
 ::selection {
-  background: var(--gold);
-  color: var(--ox-1);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Focus lands on <main>, or the new heading, after moving between screens; neither needs a ring. */
@@ -74,8 +74,8 @@ h1[tabindex="-1"]:focus {
   top: -60px;
   z-index: 40;
   padding: 10px 14px;
-  background: var(--cream);
-  color: var(--ox-1);
+  background: var(--ink);
+  color: var(--ground);
   text-decoration: none;
 }
 
@@ -85,20 +85,21 @@ h1[tabindex="-1"]:focus {
 
 .boot-error {
   margin: 40px var(--page-x);
-  color: var(--cream);
+  color: var(--ink);
 }
 
 .boot-error h1 {
   margin: 0;
-  font: 400 var(--fs-h1) / 1.1 var(--serif);
+  font: 600 var(--fs-h1) / 1.1 var(--sans);
 }
 
 .boot-error button {
   min-height: var(--tap);
   padding: 0 20px;
-  border: 1px solid var(--gold);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
   background: none;
-  color: var(--gold);
+  color: var(--ink);
   font: inherit;
   cursor: pointer;
 }
@@ -122,7 +123,12 @@ h1[tabindex="-1"]:focus {
   }
 }
 
-/* A plain link, as in "Back to the start" or "See all", reads as gold on oxblood, never the browser's violet. */
+/* A plain link, as in "Back to the start" or "See all", reads as pale coral on plum, never the browser's blue. */
 main a:not([class]) {
-  color: var(--gold-hi);
+  color: var(--accent-hi);
+}
+
+::placeholder {
+  color: var(--dim);
+  opacity: 1;
 }

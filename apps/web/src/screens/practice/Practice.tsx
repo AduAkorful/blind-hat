@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useServices } from "../../app/context.tsx";
 import { navigate } from "../../app/route.tsx";
 import { pairOf, revealsOf } from "../../app/stage.ts";
-import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
+import { InHat } from "../../ui/parts/InHat.tsx";
+import { Paper } from "../../ui/parts/Paper.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { Circle, CircleList } from "../../ui/parts/Circle.tsx";
 import { DealtTable, type Seat } from "../../ui/parts/DealtTable.tsx";
@@ -18,7 +19,7 @@ import { Ornament } from "../../ui/parts/Ornament.tsx";
 import { Dots, Notice, Panel, Small } from "../../ui/parts/Panel.tsx";
 import { ProofPips } from "../../ui/parts/ProofPips.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { Seal } from "../../ui/parts/Seal.tsx";
+import { Slip } from "../../ui/parts/Slip.tsx";
 import { Sheet } from "../../ui/parts/Sheet.tsx";
 import { type OccasionWords, occasionWords, problemWords } from "../../ui/words.ts";
 import h from "../host/host.module.css";
@@ -32,7 +33,7 @@ const still = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matc
 /** A beat between the guests' steps, so each one can be seen landing. */
 const beat = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, still() ? ms / 4 : ms));
 
-type Step = "name" | "table" | "seal" | "guess" | "reveal" | "end";
+type Step = "name" | "table" | "card" | "guess" | "reveal" | "end";
 
 export interface PracticeProps {
   occasion: string | null;
@@ -53,7 +54,7 @@ function useRoundOf(game: Practice): RoundView {
 const Corner = () => <span className={p.tag}>Practice</span>;
 
 export function PracticeScreen({ occasion: given, from, link }: PracticeProps) {
-  const [occasion, setOccasion] = useState(known(given) ? given : PRACTICE_OCCASIONS[0].key);
+  const [occasion, setOccasion] = useState(known(given) ? given : "");
   const [name, setName] = useState("");
   const [game, setGame] = useState<Practice | null>(null);
   const [round, setRound] = useState(0);
@@ -86,10 +87,10 @@ function NameStep({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // "a Secret Santa round" keeps its capitals; "a birthday round" reads as a common noun.
-  const named = PRACTICE_OCCASIONS.find((o) => o.key === occasion)?.label ?? "gift";
+  const named = PRACTICE_OCCASIONS.find((o) => o.key === occasion)?.label ?? "";
   const label = occasion === "secret-santa" ? named : named.toLowerCase();
   const over = enc.encode(name).length > LIMITS.name;
-  const ready = name.trim() !== "" && !over;
+  const ready = name.trim() !== "" && !over && occasion !== "";
   const go = async () => {
     if (!ready || busy) return;
     setBusy(true);
@@ -101,25 +102,17 @@ function NameStep({
       setBusy(false);
     }
   };
-  const initial = name.trim().slice(0, 1).toUpperCase() || "?";
   return (
     <Screen
       layout="split"
       corner={<Corner />}
       eyebrow="Practice · no wallet needed"
       title="Try the whole draw in a minute"
-      lede={`You and five practice guests play a ${label} round. Your browser does the real shuffle. Nothing is sent anywhere and nothing is saved.`}
+      lede={`You and five practice guests play ${label ? `a ${label} round` : "a round"}. Your browser does the real shuffle. Nothing is sent anywhere and nothing is saved.`}
       art={
-        <ArchFrame closed className={p.arch}>
-          <p className={p.archEyebrow}>Practice round</p>
-          <div className={p.deck} aria-hidden="true">
-            {[initial, "A", "B", "C", "D", "E"].map((c, i) => (
-              <span key={i} className={i === 0 ? `${p.deckCard} ${p.you}` : p.deckCard}>
-                {c}
-              </span>
-            ))}
-          </div>
-        </ArchFrame>
+        <InHat>
+          <Slip outside={name.trim() || "your name"} label="Your card, with your name on it" />
+        </InHat>
       }
       artFirst
       foot={
@@ -133,8 +126,8 @@ function NameStep({
         <Field label="Your name for the practice" value={name} onChange={onName} maxBytes={LIMITS.name} hint="Only for this practice. It stays in this tab." onEnter={() => void go()} />
         {fixed ? null : (
           <fieldset className={h.group}>
-            <legend className={h.legend}>Practising</legend>
-            <div className={h.segments} role="radiogroup" aria-label="Practising">
+            <legend className={h.legend}>Pick an occasion</legend>
+            <div className={h.segments} role="radiogroup" aria-label="Pick an occasion">
               {PRACTICE_OCCASIONS.map((o) => (
                 <button key={o.key} type="button" role="radio" aria-checked={occasion === o.key} className={h.segment} onClick={() => onOccasion(o.key)}>
                   {o.label}
@@ -199,8 +192,8 @@ function Played(props: PlayedProps) {
   switch (step) {
     case "table":
       return <Table {...shared} />;
-    case "seal":
-      return <SealStep {...shared} />;
+    case "card":
+      return <CardStep {...shared} />;
     case "guess":
       return <GuessStep {...shared} />;
     case "reveal":
@@ -276,7 +269,7 @@ function Table({ game, name, round, play, next }: StepProps) {
       await beat(400);
       await game.guestsOpen(() => beat(350));
       await beat(500);
-      next("seal");
+      next("card");
     });
   };
 
@@ -321,8 +314,8 @@ function Table({ game, name, round, play, next }: StepProps) {
   );
 }
 
-/** Your person, behind the seal. */
-function SealStep({ game, words, play, next }: StepProps) {
+/** Your person, on the folded card. */
+function CardStep({ game, words, play, next }: StepProps) {
   const [who, setWho] = useState<Recipient | null>(null);
   const [broken, setBroken] = useState(false);
   const [shown, setShown] = useState(false);
@@ -339,7 +332,7 @@ function SealStep({ game, words, play, next }: StepProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const breakSeal = () => {
+  const unfold = () => {
     setBroken(true);
     setTimeout(() => setShown(true), still() ? 0 : 800);
   };
@@ -357,17 +350,20 @@ function SealStep({ game, words, play, next }: StepProps) {
         corner={<Corner />}
         eyebrow="Practice · draw day"
         title="Your person is ready"
-        lede="Every card is open, and only your browser can read yours. Break the seal to see who you give to."
+        lede="Every card is open, and only your browser can read yours. Unfold it to see who you give to."
         art={
-          <ArchFrame closed className={s.card}>
-            <Seal size={112} broken={broken} onBreak={who ? breakSeal : undefined} label="Break the seal" />
-            <p className={s.cardLine}>{who ? "Tap the seal" : "Reading your card…"}</p>
-          </ArchFrame>
+          <InHat className={s.card}>
+            <Slip open={broken} onOpen={who ? unfold : undefined} label="Unfold your card">
+              <span>you give to</span>
+              <strong>{who?.name}</strong>
+            </Slip>
+            <p className={s.cardLine}>{who ? "Tap your card to unfold it" : "Reading your card…"}</p>
+          </InHat>
         }
         artFirst
         foot={
-          <Button onClick={breakSeal} disabled={!who || broken} busy={who ? undefined : "Reading your card…"}>
-            Break the seal
+          <Button onClick={unfold} disabled={!who || broken} busy={who ? undefined : "Reading your card…"}>
+            Unfold my card
           </Button>
         }
       />
@@ -379,11 +375,13 @@ function SealStep({ game, words, play, next }: StepProps) {
       corner={<Corner />}
       eyebrow="Practice · draw day"
       art={
-        <ArchFrame className={s.card}>
+        <InHat className={s.card}>
+          <Paper className={s.person}>
           <p className={s.cardEyebrow}>You give to</p>
           <p className={s.cardName}>{who.name}</p>
+          </Paper>
           <p className={s.cardLine}>In a real round, keep it to yourself.</p>
-        </ArchFrame>
+        </InHat>
       }
       artFirst
       title={<span className="visually-hidden">You give to {who.name}</span>}
@@ -430,8 +428,8 @@ function GuessStep({ game, round, words, play, next }: StepProps) {
         guessed
           ? `You guessed ${guessed.name}. On reveal night, everyone shows their card and the circle tells.`
           : decided
-            ? "You kept your ornament without guessing. On reveal night, everyone shows their card and the circle tells."
-            : `In a real round, gifts change hands today. Pick one name: get it right and your ornament earns the Detective charm.`
+            ? "You made your keepsake without guessing. On reveal night, everyone shows their card and the circle tells."
+            : `In a real round, gifts change hands today. Pick one name: get it right and your keepsake earns the Detective charm.`
       }
       foot={
         decided ? (
@@ -448,8 +446,8 @@ function GuessStep({ game, round, words, play, next }: StepProps) {
             <Button onClick={() => pick && act("guess", () => game.guess(pick))} disabled={!pick} busy={busy === "guess" ? "Locking it in…" : undefined}>
               Lock in my guess
             </Button>
-            <Button kind="link" onClick={() => act("keep", () => game.keep())} busy={busy === "keep" ? "Making your ornament…" : undefined}>
-              Skip guessing, keep my ornament
+            <Button kind="link" onClick={() => act("keep", () => game.keep())} busy={busy === "keep" ? "Making your keepsake…" : undefined}>
+              Skip guessing, make my keepsake
             </Button>
           </>
         )
@@ -457,9 +455,9 @@ function GuessStep({ game, round, words, play, next }: StepProps) {
       side={
         <div className={s.stack}>
           {input ? (
-            <Panel label="Your practice ornament">
+            <Panel label="Your practice keepsake">
               <div className={s.ornamentSide}>
-                <Ornament input={input} alt="Your practice ornament" size={150} />
+                <Ornament input={input} alt="Your practice keepsake" size={150} />
               </div>
             </Panel>
           ) : null}
@@ -543,11 +541,11 @@ function End({ game, round, words, from, link, onAgain }: StepProps) {
       corner={<Corner />}
       eyebrow="Practice · done"
       title="That's the whole draw"
-      lede={`In a real round, these are days apart: you break the seal on draw day, guess after exchange day, and learn your ${words.giver} on reveal night. Only you ever see who you give to.`}
+      lede={`In a real round, these are days apart: you unfold your card on draw day, guess after exchange day, and learn your ${words.giver} on reveal night. Only you ever see who you give to.`}
       art={
         <div className={p.keepsake}>
-          <Ornament input={input ?? undefined} alt="Your practice ornament" size={220} plinth />
-          <p className={p.caption}>Practice ornament · not a keepsake</p>
+          <Ornament input={input ?? undefined} alt="Your practice keepsake" size={220} />
+          <p className={p.caption}>For practice only · not yours to keep</p>
         </div>
       }
       artFirst
@@ -564,12 +562,12 @@ function End({ game, round, words, from, link, onAgain }: StepProps) {
       }
     >
       <div className={s.stack}>
-        <ArchFrame className={p.result}>
+        <Paper className={p.result}>
           <p className={p.resultEyebrow}>You gave to</p>
           <p className={p.resultName}>{to?.name ?? "…"}</p>
           <p className={p.resultEyebrow}>{words.yourGiver} was</p>
           <p className={p.resultSmall}>{santa?.name ?? "…"}</p>
-        </ArchFrame>
+        </Paper>
         {charms.length ? (
           <ul className={s.charms}>
             {charms.map((c) => (

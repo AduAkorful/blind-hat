@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { Link } from "../../app/route.tsx";
+import { Mark } from "./Mark.tsx";
 import s from "./Screen.module.css";
 
 /**
@@ -15,7 +16,7 @@ export interface ScreenProps {
   eyebrow?: ReactNode;
   title?: ReactNode;
   lede?: ReactNode;
-  /** The picture, seal or table the screen is about. */
+  /** The picture, card or slips the screen is about. */
   art?: ReactNode;
   /** On a phone, show the art above the title instead of below the lede. */
   artFirst?: boolean;
@@ -62,7 +63,8 @@ export function Screen({ layout = "center", eyebrow, title, lede, art, artFirst,
     <div className={s.screen}>
       <nav className={s.bar} aria-label="Blind Hat">
         <Link to="/" className={s.brand}>
-          Blind Hat
+          <Mark />
+          <span className={s.name}>Blind Hat</span>
         </Link>
         {corner ? <div className={s.corner}>{corner}</div> : null}
       </nav>

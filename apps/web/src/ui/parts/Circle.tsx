@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Details } from "./Panel.tsx";
-import { Seal } from "./Seal.tsx";
+import { Slip } from "./Slip.tsx";
 import s from "./Circle.module.css";
 
 /** One card of the circle, in card order. name is null until its owner reveals it. */
@@ -25,7 +25,7 @@ export function Circle({ slots, first = 0, label }: { slots: CircleSlot[]; first
     <div className={s.ring} role="img" aria-label={label}>
       <span className={s.line} aria-hidden="true" />
       <span className={s.centre} aria-hidden="true">
-        <Seal size={named ? 64 : 56} />
+        <Slip size={named ? 64 : 56} />
       </span>
       {slots.map((slot, i) => {
         const at = ((i - first + n) % n) / n;

@@ -8,7 +8,7 @@ export interface ProofPipsProps {
   label?: string;
 }
 
-/** One mark per round of the shuffle's proof: gold when done, cream for the one in hand. */
+/** One mark per round of the shuffle's proof: paper-coloured when done, coral for the one in hand. */
 export function ProofPips({ done, total = 80, label = "Proving the shuffle" }: ProofPipsProps) {
   const n = Math.max(0, Math.min(total, Math.floor(done)));
   return (

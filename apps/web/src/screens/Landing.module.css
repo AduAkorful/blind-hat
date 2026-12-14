@@ -4,94 +4,6 @@
   color: var(--dim);
 }
 
-/* The example: your seal above, everyone else's line shut below. */
-.example {
-  width: min(100%, 420px);
-  align-self: flex-start;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--gap-m);
-  padding: 64px 26px 26px;
-  background: var(--shade);
-}
-
-.tag {
-  font: 500 var(--fs-eyebrow) / 1.4 var(--sans);
-  letter-spacing: var(--track-eyebrow);
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-/* The seal and the name share one box, so breaking it moves nothing below. */
-.mine {
-  display: grid;
-  place-items: center;
-  min-height: 116px;
-}
-
-.mine > * {
-  grid-area: 1 / 1;
-}
-
-.drawn {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--mute);
-  animation: appear var(--t-seal) var(--ease) calc(var(--t-seal) * 0.7) both;
-}
-
-.drawn strong {
-  font: italic 400 48px / 1.1 var(--serif);
-  color: var(--cream);
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-.hint {
-  font: italic 400 17px / 1.4 var(--serif);
-  color: var(--mute);
-}
-
-.others {
-  width: 100%;
-  margin: var(--gap-xs) 0 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-}
-
-.others li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--gap-m);
-  padding: 11px 0;
-  border-top: 1px solid var(--line-soft);
-  color: var(--text);
-}
-
-.sealed {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-small);
-  color: var(--dim);
-}
-
-.wax {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f0d9a0, var(--gold-lo) 60%, var(--gold-dk));
-}
-
 .story {
   display: flex;
   flex-direction: column;
@@ -106,8 +18,9 @@
 
 .heading {
   margin: 0 0 var(--gap-l);
-  font: 400 30px / 1.15 var(--serif);
-  color: var(--cream);
+  font: 600 clamp(28px, 3.4vw, 40px) / 1.05 var(--sans);
+  letter-spacing: var(--tight);
+  color: var(--ink);
 }
 
 /* A line of dates: down the side on a phone, across the page on a desktop. */
@@ -131,21 +44,19 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--accent);
 }
 
 .date {
   margin: 0 0 6px;
   font: 500 var(--fs-eyebrow) / 1.4 var(--sans);
-  letter-spacing: var(--track-eyebrow);
-  text-transform: uppercase;
-  color: var(--gold);
+  color: var(--mute);
 }
 
 .step {
   margin: 0 0 6px;
-  font: 400 var(--fs-h2) / 1.25 var(--serif);
-  color: var(--cream);
+  font: 600 var(--fs-h2) / 1.25 var(--sans);
+  color: var(--ink);
 }
 
 .text {
@@ -185,8 +96,8 @@
 
 .needs dt {
   margin: 0 0 4px;
-  font: 400 var(--fs-h2) / 1.25 var(--serif);
-  color: var(--cream);
+  font: 600 var(--fs-h2) / 1.25 var(--sans);
+  color: var(--ink);
 }
 
 .needs dd {
@@ -195,18 +106,7 @@
   color: var(--mute);
 }
 
-@media (min-width: 760px) and (max-width: 1099px) {
-  .example {
-    align-self: center;
-  }
-}
-
 @media (min-width: 1100px) {
-  .example {
-    justify-self: end;
-    margin-left: auto;
-  }
-
   .story {
     padding-top: var(--gap-l);
   }

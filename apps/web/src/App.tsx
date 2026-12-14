@@ -31,7 +31,7 @@ const TITLES: Record<Route["name"], string> = {
   round: "Your hat · Blind Hat",
   check: "Check it yourself · Blind Hat",
   host: "Host room · Blind Hat",
-  ornament: "Your ornament · Blind Hat",
+  ornament: "Your keepsake · Blind Hat",
   group: "The same people · Blind Hat",
   me: "Your profile · Blind Hat",
   notices: "Notices · Blind Hat",

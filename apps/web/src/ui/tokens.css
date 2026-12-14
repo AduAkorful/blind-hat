@@ -1,49 +1,56 @@
-/* Maison: the app's one look, for every occasion. An occasion brings only its
-   words and its keepsake design, never colours or type. Every value a screen
-   uses comes from here. */
+/* Inside the hat: the app's one look, for every occasion. You look down into a
+   plum satin hat at a pile of folded paper. An occasion brings only its words
+   and its keepsake design, never colours or type. Every value a screen uses
+   comes from here. */
 :root {
   color-scheme: dark;
 
-  /* Oxblood grounds, darkest first. */
-  --ox-0: #1c060d;
-  --ox-1: #2b0a14;
-  --ox-2: #4a1322;
-  --ox-3: #3a0e1b;
+  /* Plum grounds, darkest first. */
+  --ground-lo: #150a19;
+  --ground: #1d0f22;
+  --ground-hi: #2e1936;
 
-  /* Gold. --gold-hi and --gold-lo make the button gradient. */
-  --gold: #d4af6a;
-  --gold-hi: #e2c283;
-  --gold-lo: #c9a15a;
-  --gold-dk: #8e6a2e;
-  --gold-ink: #7a5a3a;
+  /* Coral: the step forward, and whatever is done or chosen. Text on it is --on-accent. */
+  --accent: #ff7a52;
+  --accent-hi: #ffab90;
+  --accent-soft: rgb(255 122 82 / 16%);
+  --on-accent: #26060a;
 
-  /* Cream and the text tones on oxblood. */
-  --cream: #f4e8d3;
-  --text: #e9d8be;
-  --mute: #c9b49a;
-  --dim: #9c8670;
+  /* The text tones, brightest first. Paper turns these to dark ink. */
+  --ink: #fff6ee;
+  --text: #efe2ea;
+  --mute: #d3bfcf;
+  --dim: #b6a0b4;
 
-  /* Gold lines: a full rule, a hairline, and a fill for empty marks. */
-  --line: rgb(212 175 106 / 45%);
-  --line-soft: rgb(212 175 106 / 35%);
-  --hair: rgb(212 175 106 / 18%);
-  --empty: rgb(212 175 106 / 16%);
-  --shade: rgb(28 6 13 / 35%);
-  --scrim: rgb(10 2 5 / 60%);
+  /* Lines on the ground, and fills for quiet boxes and empty marks. */
+  --line: #a685a8;
+  --line-soft: rgb(184 152 184 / 38%);
+  --hair: rgb(184 152 184 / 22%);
+  --empty: rgb(184 152 184 / 26%);
+  --shade: rgb(184 152 184 / 10%);
+  --scrim: rgb(12 4 15 / 70%);
 
-  /* Type. Bodoni Moda for names and headlines, Jost for everything else. */
-  --serif: "Bodoni Moda Variable", "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
-  --sans: "Jost Variable", "Jost", "Futura", system-ui, sans-serif;
-  --fs-eyebrow: 11px;
-  --fs-small: 13px;
-  --fs-body: 15px;
-  --fs-lede: 15px;
-  --fs-field: 19px;
-  --fs-h2: 22px;
+  /* Slips of paper, and the ink on them. */
+  --paper: #fffdf8;
+  --paper-1: #ffb59c;
+  --paper-2: #a9d8ff;
+  --paper-3: #ffe08a;
+  --paper-4: #f7b6dc;
+  --paper-ink: #2b1233;
+  --paper-mute: #5b4a63;
+
+  /* Type. Nanum Pen Script is what people write on a slip; it is drawn small, so
+     it is set about a third larger than Rethink Sans, which says everything else. */
+  --sans: "Rethink Sans Variable", "Rethink Sans", system-ui, sans-serif;
+  --hand: "Nanum Pen Script", "Segoe Print", "Bradley Hand", cursive;
+  --fs-eyebrow: 14px;
+  --fs-small: 14px;
+  --fs-body: 16px;
+  --fs-lede: 16px;
+  --fs-field: 18px;
+  --fs-h2: 20px;
   --fs-h1: 36px;
-  --fs-name: 84px;
-  --track-eyebrow: 0.26em;
-  --track-button: 0.22em;
+  --tight: -0.035em;
 
   /* Spacing on a 2 px grid, named by use. */
   --gap-xs: 6px;
@@ -51,18 +58,21 @@
   --gap-m: 16px;
   --gap-l: 22px;
   --gap-xl: 32px;
-  --page-x: 28px;
+  --page-x: 22px;
   --page-y: 26px;
 
-  --radius: 2px;
-  --arch: 999px 999px 0 0;
+  /* Controls and boxes are rounded; paper is cut, so its corners are nearly square. */
+  --radius: 12px;
+  --radius-s: 8px;
+  --radius-paper: 3px;
   --tap: 44px;
   --button-h: 54px;
+  --lift: 0 2px 4px rgb(12 2 16 / 30%), 0 16px 32px rgb(12 2 16 / 45%);
 
-  /* Motion. Reduced motion sets these to 0 in base.css. */
+  /* Motion. Reduced motion sets these to 0 here and in base.css. */
   --t-fast: 0.2s;
   --t-mid: 0.4s;
-  --t-seal: 0.75s;
+  --t-unfold: 0.75s;
   --ease: cubic-bezier(0.5, 0, 0.2, 1);
 
   /* Breakpoints, for reference: container and media queries cannot read variables.
@@ -71,8 +81,9 @@
 
 @media (min-width: 1100px) {
   :root {
-    --fs-h1: 56px;
-    --fs-lede: 17px;
+    --fs-h1: 60px;
+    --fs-lede: 18px;
+    --fs-h2: 22px;
     --page-x: 72px;
     --page-y: 56px;
   }
@@ -82,6 +93,6 @@
   :root {
     --t-fast: 0s;
     --t-mid: 0s;
-    --t-seal: 0s;
+    --t-unfold: 0s;
   }
 }

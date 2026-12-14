@@ -1,0 +1,17 @@
+/* The text tones turn to ink, so parts read the same on paper as on the ground. */
+.paper {
+  --ink: var(--paper-ink);
+  --text: var(--paper-ink);
+  --mute: var(--paper-mute);
+  --dim: var(--paper-mute);
+  --line: #9a829c;
+  --accent-hi: #a8330f;
+  position: relative;
+  padding: 26px 22px;
+  border-radius: var(--radius-paper);
+  /* The crease, where the slip was folded in half. */
+  background: linear-gradient(rgb(255 253 248) 49.8%, rgb(226 214 222) 50%, rgb(247 240 240) 50.4%, rgb(255 253 248) 64%);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  text-align: center;
+}

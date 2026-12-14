@@ -5,12 +5,12 @@ import { useRead, useServices, useWallet } from "../../app/context.tsx";
 import { dropHash, navigate } from "../../app/route.tsx";
 import { howPath, linkFromHash, practicePath } from "../../app/routes.ts";
 import { activeOf } from "../../app/stage.ts";
-import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
+import { InHat } from "../../ui/parts/InHat.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
 import { Notice, Small } from "../../ui/parts/Panel.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { Seal } from "../../ui/parts/Seal.tsx";
+import { Slip } from "../../ui/parts/Slip.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
 import { problemWords } from "../../ui/words.ts";
 import { RoundCorner, RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
@@ -36,10 +36,10 @@ export function Invitation({ round, onJoin, byLink }: RoundProps & { onJoin: () 
       title={hosting ? "Your own card" : byLink ? `${Host} sent you a link` : approved ? `${Host} let you in` : `${Host} invited you`}
       lede={hosting ? "You host this hat and play in it. Hosting shows you who is in, never who gives to whom: you will only see the one person you give to." : `A draw nobody can peek at, not even ${host}. You will only ever see the one person you give to.`}
       art={
-        <ArchFrame closed className={s.card}>
-          <Seal size={96} label="A sealed card" />
+        <InHat className={s.card}>
+          <Slip label="A sealed card" />
           <p className={s.cardLine}>{inHat === 1 ? "1 name in the hat" : `${inHat} names in the hat`}</p>
-        </ArchFrame>
+        </InHat>
       }
       artFirst
       foot={
@@ -123,10 +123,10 @@ export function Requested({ round }: RoundProps) {
       title="Request sent"
       lede={`${Host} will see your name. Once they approve you, come back to this page to shuffle your card in.`}
       art={
-        <ArchFrame closed className={s.card}>
-          <Seal size={88} label="A sealed card" />
+        <InHat className={s.card}>
+          <Slip label="A sealed card" />
           <p className={s.cardLine}>Waiting for {host}</p>
-        </ArchFrame>
+        </InHat>
       }
       artFirst
       foot={

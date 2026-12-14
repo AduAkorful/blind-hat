@@ -1,6 +1,5 @@
-import "@fontsource-variable/bodoni-moda/opsz.css";
-import "@fontsource-variable/bodoni-moda/opsz-italic.css";
-import "@fontsource-variable/jost/wght.css";
+import "@fontsource-variable/rethink-sans/wght.css";
+import "@fontsource/nanum-pen-script/latin.css";
 import "./ui/tokens.css";
 import "./ui/base.css";
 import { type SignerKind, configFromEnv } from "@blind-hat/client";

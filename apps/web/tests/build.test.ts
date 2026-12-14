@@ -17,7 +17,7 @@ function files(dir: string): string[] {
 }
 
 // Strings found only in the left-out files.
-const MARKERS = ["bh-test-keys", "bh1:testkey", "Copy fund line", "Maison, piece by piece"];
+const MARKERS = ["bh-test-keys", "bh1:testkey", "Copy fund line", "The hat, piece by piece"];
 
 describe("production build", () => {
   it("the markers are really in the sources, so the check below means something", () => {

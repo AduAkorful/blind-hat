@@ -12,8 +12,6 @@ export interface OrnamentProps {
   alt: string;
   /** Width in pixels; the picture keeps its own shape. */
   size?: number;
-  /** On a plinth, as the keepsake page shows it. */
-  plinth?: boolean;
   className?: string;
 }
 
@@ -21,7 +19,7 @@ export interface OrnamentProps {
 export const svgSrc = (svg: string): string => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 /** A keepsake, award or practice ornament. */
-export function Ornament({ input, svg, alt, size, plinth, className }: OrnamentProps) {
+export function Ornament({ input, svg, alt, size, className }: OrnamentProps) {
   const src = useMemo(() => {
     try {
       const out = svg ?? (input ? draw(input) : null);
@@ -32,7 +30,7 @@ export function Ornament({ input, svg, alt, size, plinth, className }: OrnamentP
   }, [input, svg]);
   const style = size ? { width: size } : undefined;
   return (
-    <figure className={[s.frame, plinth ? s.plinth : "", className ?? ""].join(" ")} style={style}>
+    <figure className={[s.frame, className ?? ""].join(" ")} style={style}>
       {src ? <img className={s.img} src={src} alt={alt} /> : <span className={s.missing} role="img" aria-label={alt} />}
     </figure>
   );

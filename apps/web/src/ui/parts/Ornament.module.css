@@ -9,7 +9,7 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--radius);
+  border-radius: var(--radius-s);
   box-shadow: 0 18px 40px rgb(0 0 0 / 45%);
 }
 
@@ -19,20 +19,4 @@
   aspect-ratio: 3 / 4;
   border: 1px dashed var(--line);
   background: var(--hair);
-}
-
-.plinth {
-  padding-bottom: 26px;
-}
-
-.plinth::after {
-  content: "";
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  bottom: 0;
-  height: 14px;
-  border-top: 1px solid var(--gold);
-  background: linear-gradient(180deg, var(--ox-2), var(--ox-0));
-  box-shadow: 0 12px 24px rgb(0 0 0 / 40%);
 }

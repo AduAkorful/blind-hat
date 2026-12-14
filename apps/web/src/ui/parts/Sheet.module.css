@@ -29,8 +29,8 @@
   max-height: 85dvh;
   overflow: auto;
   padding: 22px var(--page-x) 34px;
-  background: var(--ox-1);
-  border-top: 1px solid var(--gold);
+  background: var(--ground-hi);
+  border-radius: 20px 20px 0 0;
   display: flex;
   flex-direction: column;
   gap: var(--gap-m);
@@ -46,8 +46,8 @@
 
 .title {
   margin: 6px 0 0;
-  font: 400 var(--fs-h2) / 1.2 var(--serif);
-  color: var(--cream);
+  font: 600 var(--fs-h2) / 1.2 var(--sans);
+  color: var(--ink);
 }
 
 .close {
@@ -62,7 +62,7 @@
 }
 
 .close:hover {
-  color: var(--cream);
+  color: var(--ink);
 }
 
 @keyframes rise {
@@ -96,8 +96,7 @@
     max-height: none;
     height: 100%;
     padding: 40px 36px;
-    border-top: 0;
-    border-left: 1px solid var(--gold);
+    border-radius: 20px 0 0 20px;
     animation-name: slide;
   }
 }

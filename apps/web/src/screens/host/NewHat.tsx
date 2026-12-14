@@ -20,7 +20,7 @@ import {
   walletsOf,
 } from "../../app/draft.ts";
 import { Link, navigate } from "../../app/route.tsx";
-import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
+import { Paper } from "../../ui/parts/Paper.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
@@ -51,9 +51,10 @@ export function NewHat({ from }: { from: number | null }) {
   const [made, setMade] = useState<{ id: number; links: string[]; wallets: number } | null>(null);
 
   // The form starts once the occasions are known, and from the old round when running one again.
+  // With more than one occasion the host picks: none of them is the app's default.
   useEffect(() => {
     if (draft || !list.value || (from && !source.value)) return;
-    setDraft(from && source.value ? draftFrom(source.value, now, me ?? undefined) : newDraft(now, list.value.occasions[0]?.key ?? ""));
+    setDraft(from && source.value ? draftFrom(source.value, now, me ?? undefined) : newDraft(now, list.value.occasions.length === 1 ? list.value.occasions[0]!.key : ""));
   }, [draft, list.value, source.value, from, now, me]);
 
   useEffect(() => {
@@ -179,10 +180,10 @@ function RoundStep({ d, put, list, eyebrow, foot }: StepProps & { list: DesignsV
       foot={foot}
       side={
         <Panel label="The invitation will read">
-          <ArchFrame closed className={s.invite}>
+          <Paper className={s.invite}>
             <p className={s.inviteBy}>{host} invites you to</p>
             <p className={s.inviteTitle}>{d.title.trim() || "Your round's name"}</p>
-          </ArchFrame>
+          </Paper>
           <Small center>Names in by {dateLine(d.registerBy, { time: true })}</Small>
         </Panel>
       }
@@ -217,7 +218,7 @@ function RoundStep({ d, put, list, eyebrow, foot }: StepProps & { list: DesignsV
           <DateField which="exchangeAt" value={d.exchangeAt} onChange={(exchangeAt) => put({ exchangeAt })} />
           {d.reveal ? <DateField which="revealAt" value={d.revealAt} onChange={(revealAt) => put({ revealAt })} hint="Guesses run from exchange day until then." /> : null}
         </div>
-        <ThemePicker design={designOf(d, list)} occasion={d.occasion} value={d.theme} onChange={(theme) => put({ theme })} />
+        {d.occasion ? <ThemePicker design={designOf(d, list)} occasion={d.occasion} value={d.theme} onChange={(theme) => put({ theme })} /> : null}
       </div>
     </Screen>
   );

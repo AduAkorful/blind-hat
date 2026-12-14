@@ -8,9 +8,7 @@
 .h2 {
   margin: 0;
   font: 400 var(--fs-eyebrow) / 1.3 var(--sans);
-  letter-spacing: var(--track-eyebrow);
-  text-transform: uppercase;
-  color: var(--gold);
+  color: var(--mute);
 }
 
 .empty {
@@ -21,14 +19,13 @@
   text-align: center;
 }
 
-.arch {
+.tree {
   width: 100%;
-  max-width: 440px;
-  align-self: center;
+
   display: flex;
   flex-direction: column;
   gap: var(--gap-l);
-  padding: 44px var(--gap-m) var(--gap-l);
+  padding: var(--gap-l) var(--gap-m);
 }
 
 .year {
@@ -39,8 +36,8 @@
 }
 
 .yearLabel {
-  font: italic 400 var(--fs-h2) / 1 var(--serif);
-  color: var(--cream);
+  font: 600 var(--fs-h2) / 1 var(--sans);
+  color: var(--ink);
 }
 
 .hung {
@@ -73,12 +70,13 @@
 
 .ready {
   padding: var(--gap-s);
-  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .medalName {
   font-size: var(--fs-small);
-  color: var(--cream);
+  color: var(--ink);
 }
 
 .medalNote {
@@ -116,7 +114,7 @@
   border: 0;
   padding: 0;
   background: none;
-  color: var(--gold);
+  color: var(--accent);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

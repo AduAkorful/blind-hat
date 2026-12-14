@@ -1,13 +1,14 @@
 // A stranger's first page. It has to say what this is (a gift draw), show the
 // one thing that is different (you see your own name and nothing else), and
 // say how a hat goes and what joining takes.
+import type { Input } from "@blind-hat/ornament";
 import { useState } from "react";
 import { navigate } from "../app/route.tsx";
-import { ArchFrame } from "../ui/parts/ArchFrame.tsx";
+import { InHat } from "../ui/parts/InHat.tsx";
 import { Button } from "../ui/parts/Button.tsx";
 import { Ornament } from "../ui/parts/Ornament.tsx";
 import { Screen } from "../ui/parts/Screen.tsx";
-import { Seal } from "../ui/parts/Seal.tsx";
+import { Slip } from "../ui/parts/Slip.tsx";
 import { DATE_LABELS } from "../ui/words.ts";
 import { previewInput } from "./host/HostBits.tsx";
 import s from "./Landing.module.css";
@@ -18,13 +19,10 @@ export function Landing() {
     <Screen
       layout="split"
       artRight
+      artFirst
       corner={<WalletCorner />}
-      eyebrow="For Secret Santa and any gift exchange"
-      title={
-        <>
-          Draw names for gifts. <em>Nobody</em> can peek.
-        </>
-      }
+      eyebrow="Gift swaps, any time of year"
+      title="Draw names for gifts. Nobody can peek."
       lede="Names in a hat, online, for four people or more. Each person learns one name: who they buy for. There is no list of pairs, so not even the person who set it up can look."
       art={<Example />}
       foot={
@@ -41,36 +39,17 @@ export function Landing() {
   );
 }
 
-const OTHERS = ["Ada (the host)", "Ben", "Chidi", "Dina"];
-
-/** The promise, shown: break your own seal and every other line stays shut. */
+/** The promise, shown: unfold your own slip on a pile of slips you can't read. */
 function Example() {
   const [open, setOpen] = useState(false);
   return (
-    <ArchFrame closed className={s.example}>
-      <p className={s.tag}>An example hat of five</p>
-      <div className={s.mine} aria-live="polite">
-        <Seal size={104} broken={open} onBreak={() => setOpen(true)} label="Break your seal in this example" />
-        {open ? (
-          <p className={s.drawn}>
-            <span>You buy a gift for</span>
-            <strong>Chidi</strong>
-          </p>
-        ) : null}
-      </div>
-      <p className={s.hint}>{open ? "Only you see this." : "This one is yours. Break it."}</p>
-      <ul className={s.others}>
-        {OTHERS.map((name) => (
-          <li key={name}>
-            <span>{name} buys for</span>
-            <span className={s.sealed}>
-              <span className={s.wax} aria-hidden />
-              sealed
-            </span>
-          </li>
-        ))}
-      </ul>
-    </ArchFrame>
+    <InHat>
+      <Slip size={270} open={open} onOpen={() => setOpen(true)} label="Unfold your slip in this example">
+        <span>you buy for</span>
+        <strong>Chidi</strong>
+      </Slip>
+      <p aria-live="polite">{open ? "Only you would see this. Everyone else gets their own." : "An example: this one is yours. Tap it."}</p>
+    </InHat>
   );
 }
 
@@ -82,11 +61,12 @@ const STEPS = [
   [DATE_LABELS.revealAt, "The circle comes out", "People turn their cards over and everyone watches who gave to whom fill in. A hat can also skip this night."],
 ] as const;
 
-const KEPT = [
-  ["secret-santa-2026", "secret-santa", "acid", "Secret Santa"],
-  ["birthday-2026", "birthday", "night", "Birthday"],
-  ["secret-santa-2026", "secret-santa", "ice", "Secret Santa"],
-] as const;
+/** One picture per kind of thing you can keep, so no single occasion stands for the app. */
+const KEPT: [string, Input][] = [
+  ["Birthday", previewInput("birthday-2026", "birthday", "night")],
+  ["A medal", { ...previewInput("awards-2026", "", ""), award: "first-round" }],
+  ["Secret Santa", previewInput("secret-santa-2026", "secret-santa", "ice")],
+];
 
 function Story() {
   return (
@@ -112,14 +92,14 @@ function Story() {
       <section aria-labelledby="keep" className={s.keep}>
         <div>
           <h2 id="keep" className={s.heading}>
-            You keep an ornament
+            You keep something from it
           </h2>
-          <p className={s.text}>Every hat you finish leaves you one, drawn for you from that round. It can't be sold or passed on.</p>
+          <p className={s.text}>Every hat you finish leaves you a keepsake drawn for its occasion, and there are medals to earn. None of them can be sold or passed on.</p>
         </div>
         <ul className={s.shelf}>
-          {KEPT.map(([design, occasion, theme, label]) => (
-            <li key={theme}>
-              <Ornament input={previewInput(design, occasion, theme)} alt={`An example ${label} ornament`} />
+          {KEPT.map(([label, input]) => (
+            <li key={label}>
+              <Ornament input={input} alt={`An example keepsake: ${label}`} />
               <span>{label}</span>
             </li>
           ))}

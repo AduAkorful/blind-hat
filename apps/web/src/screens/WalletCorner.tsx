@@ -8,7 +8,6 @@ import { toast } from "../ui/parts/Toast.tsx";
 import { problemWords } from "../ui/words.ts";
 import s from "./WalletCorner.module.css";
 
-
 /** The top bar's wallet: connect, or the address in use. */
 export function WalletCorner() {
   const sv = useServices();
@@ -52,7 +51,7 @@ export function WalletCorner() {
     <span className={s.corner}>
       {bell}
       <Button kind="secondary" small onClick={() => void connect()} busy={busy || w.status === "connecting" ? "Connecting…" : undefined}>
-        {w.status === "known" ? "Reconnect wallet" : "Connect wallet"}
+        {w.status === "known" ? "Reconnect" : "Connect wallet"}
       </Button>
     </span>
   );

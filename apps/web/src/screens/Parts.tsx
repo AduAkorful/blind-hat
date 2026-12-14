@@ -2,7 +2,8 @@
 // them at each width, with the keyboard and with reduced motion.
 import { type Input, birthday2026, secretSanta2026 } from "@blind-hat/ornament";
 import { useEffect, useState } from "react";
-import { ArchFrame } from "../ui/parts/ArchFrame.tsx";
+import { InHat } from "../ui/parts/InHat.tsx";
+import { Paper } from "../ui/parts/Paper.tsx";
 import { Button } from "../ui/parts/Button.tsx";
 import { DateLine } from "../ui/parts/DateLine.tsx";
 import { DealtTable, type Seat } from "../ui/parts/DealtTable.tsx";
@@ -10,7 +11,7 @@ import { Ornament } from "../ui/parts/Ornament.tsx";
 import { ProofPips } from "../ui/parts/ProofPips.tsx";
 import { PublicNote } from "../ui/parts/PublicNote.tsx";
 import { Screen } from "../ui/parts/Screen.tsx";
-import { Seal } from "../ui/parts/Seal.tsx";
+import { Slip } from "../ui/parts/Slip.tsx";
 import { Sheet } from "../ui/parts/Sheet.tsx";
 import { toast } from "../ui/parts/Toast.tsx";
 import { occasionWords, problemWords } from "../ui/words.ts";
@@ -53,7 +54,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function Parts() {
-  const [broken, setBroken] = useState(false);
+  const [open, setOpen] = useState(false);
   const [pips, setPips] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [crash, setCrash] = useState(false);
@@ -65,7 +66,7 @@ export default function Parts() {
   }, []);
 
   return (
-    <Screen layout="center" eyebrow="Shared parts" title="Maison, piece by piece" lede="Each part as the screens use it.">
+    <Screen layout="center" eyebrow="Shared parts" title="The hat, piece by piece" lede="Each part as the screens use it.">
       <Section title="Buttons">
         <Button>Open my card</Button>
         <Button kind="secondary">Add to calendar</Button>
@@ -79,17 +80,20 @@ export default function Parts() {
         </div>
       </Section>
 
-      <Section title="Arch and seal">
-        <ArchFrame className={s.arch}>
+      <Section title="Hat, slip and paper">
+        <InHat>
+          <Slip open={open} onOpen={() => setOpen(true)} label="Unfold the card to see your person">
+            <span>you give to</span>
+            <strong>Ama</strong>
+          </Slip>
+          <Button kind="secondary" small onClick={() => setOpen(false)}>
+            Fold it again
+          </Button>
+        </InHat>
+        <Paper className={s.paper}>
           <p className={s.eb}>{occasionWords("secret-santa").yourGiver} is waiting</p>
-          {broken ? <p className={s.name}>Ama</p> : null}
-          <Seal broken={broken} onBreak={() => setBroken(true)} label="Break the seal to see your person" />
-          {broken ? (
-            <Button kind="link" onClick={() => setBroken(false)}>
-              Seal it again
-            </Button>
-          ) : null}
-        </ArchFrame>
+          <p className={s.name}>Ama</p>
+        </Paper>
       </Section>
 
       <Section title="Proof pips">
@@ -102,8 +106,8 @@ export default function Parts() {
 
       <Section title="Ornaments">
         <div className={s.row}>
-          <Ornament input={practice(secretSanta2026.id, "acid", 1)} alt="A practice ornament, op-art in acid colours" size={180} plinth />
-          <Ornament input={practice(birthday2026.id, "pastel", 2)} alt="A practice birthday ornament in pastel" size={180} plinth />
+          <Ornament input={practice(secretSanta2026.id, "acid", 1)} alt="A practice ornament, op-art in acid colours" size={180} />
+          <Ornament input={practice(birthday2026.id, "pastel", 2)} alt="A practice birthday ornament in pastel" size={180} />
         </div>
       </Section>
 

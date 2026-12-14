@@ -3,11 +3,11 @@
 import type { ReactNode } from "react";
 import { Link, navigate } from "../app/route.tsx";
 import { practicePath } from "../app/routes.ts";
-import { ArchFrame } from "../ui/parts/ArchFrame.tsx";
+import { InHat } from "../ui/parts/InHat.tsx";
 import { Button } from "../ui/parts/Button.tsx";
 import { Panel } from "../ui/parts/Panel.tsx";
 import { Screen } from "../ui/parts/Screen.tsx";
-import { Seal } from "../ui/parts/Seal.tsx";
+import { Slip } from "../ui/parts/Slip.tsx";
 import s from "./How.module.css";
 import { WalletCorner } from "./WalletCorner.tsx";
 
@@ -32,15 +32,15 @@ export function How({ occasion, from, link }: HowProps) {
       eyebrow="How it works"
       title={
         <>
-          How nobody <em>can peek</em>
+          How nobody can peek
         </>
       }
       lede="There is no list of pairs anywhere, so there is nothing to peek at."
       art={
-        <ArchFrame closed className={s.frame}>
-          <Seal size={112} label="The Blind Hat seal" />
+        <InHat className={s.frame}>
+          <Slip label="A folded card" />
           <p className={s.line}>Sealed by everyone, checked by anyone</p>
-        </ArchFrame>
+        </InHat>
       }
       foot={
         <>

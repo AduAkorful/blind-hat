@@ -30,12 +30,12 @@
 }
 
 .row:hover .rowTitle {
-  color: var(--gold-hi);
+  color: var(--accent-hi);
 }
 
 .rowTitle {
-  font: 400 var(--fs-h2) / 1.2 var(--serif);
-  color: var(--cream);
+  font: 600 var(--fs-h2) / 1.2 var(--sans);
+  color: var(--ink);
 }
 
 .stack {
@@ -49,9 +49,7 @@
 .eyebrow {
   margin: var(--gap-l) 0 var(--gap-s);
   font: 500 var(--fs-eyebrow) / 1 var(--sans);
-  letter-spacing: var(--track-eyebrow);
-  text-transform: uppercase;
-  color: var(--gold);
+  color: var(--mute);
 }
 
 .eyebrow {
@@ -63,18 +61,18 @@
   align-items: center;
   gap: var(--gap-m);
   padding: var(--gap-m);
-  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--ground-hi);
   color: inherit;
   text-decoration: none;
 }
 
 .hat:hover .rowTitle {
-  color: var(--gold-hi);
+  color: var(--accent-hi);
 }
 
 .needs {
-  border-color: var(--gold);
-  background: var(--shade);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .thumb {
@@ -85,8 +83,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 32px 32px var(--radius) var(--radius);
-  background: var(--cream);
+  border-radius: var(--radius-s);
 }
 
 .hatText {
@@ -98,10 +95,8 @@
 }
 
 .hatOccasion {
-  font: 500 10px / 1 var(--sans);
-  letter-spacing: var(--track-eyebrow);
-  text-transform: uppercase;
-  color: var(--gold);
+  font: 500 var(--fs-eyebrow) / 1 var(--sans);
+  color: var(--mute);
 }
 
 .hatLine {
@@ -110,11 +105,11 @@
 }
 
 .chev {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .groupLink {
-  color: var(--gold-hi);
+  color: var(--accent-hi);
   display: inline-block;
   margin: var(--gap-xs) 2px var(--gap-s);
   font-size: var(--fs-small);
@@ -147,7 +142,7 @@
   border: 0;
   padding: 0;
   background: none;
-  color: var(--gold);
+  color: var(--accent);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

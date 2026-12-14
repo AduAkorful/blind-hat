@@ -11,6 +11,6 @@
   flex: none;
   width: 6px;
   height: 6px;
-  border: 1px solid var(--gold);
+  border: 1px solid var(--accent);
   border-radius: 50%;
 }

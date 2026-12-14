@@ -17,10 +17,9 @@
   margin: 0;
   padding: 14px 16px;
   border-radius: var(--radius);
-  border-left: 3px solid var(--gold-dk);
-  background: var(--cream);
-  color: var(--ox-1);
-  font: 400 14px / 1.45 var(--sans);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font: 500 15px / 1.45 var(--sans);
   box-shadow: 0 12px 30px rgb(0 0 0 / 40%);
   animation: in var(--t-fast) var(--ease) both;
 }

@@ -16,7 +16,7 @@ import s from "./round.module.css";
 import type { RoundProps } from "./shared.ts";
 
 /**
- * The waiting room: the hat as place cards, each sealed once checked.
+ * The waiting room: the hat as slips of paper, each sealed once checked.
  */
 export function Waiting(props: RoundProps) {
   const { round, now } = props;

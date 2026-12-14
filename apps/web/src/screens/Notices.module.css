@@ -17,12 +17,12 @@
 .dot {
   width: 8px;
   height: 8px;
-  border: 1px solid var(--gold);
+  border: 1px solid var(--accent);
   border-radius: 50%;
 }
 
 .on {
-  background: var(--gold);
+  background: var(--accent);
 }
 
 .body {
@@ -33,10 +33,8 @@
 }
 
 .meta {
-  font: 500 10px / 1.3 var(--sans);
-  letter-spacing: var(--track-eyebrow);
-  text-transform: uppercase;
-  color: var(--gold);
+  font: 500 var(--fs-eyebrow) / 1.3 var(--sans);
+  color: var(--mute);
 }
 
 .text {
@@ -45,7 +43,7 @@
 }
 
 .textNew {
-  color: var(--cream);
+  color: var(--ink);
   font-size: var(--fs-body);
 }
 
@@ -67,14 +65,14 @@
 
 .switch input {
   margin-top: 4px;
-  accent-color: var(--gold);
+  accent-color: var(--accent);
 }
 
 .link {
   border: 0;
   padding: 0;
   background: none;
-  color: var(--gold);
+  color: var(--accent);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

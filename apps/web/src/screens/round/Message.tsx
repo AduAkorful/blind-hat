@@ -1,11 +1,11 @@
 import { useWallet } from "../../app/context.tsx";
 import { navigate } from "../../app/route.tsx";
 import { type Stage, shortAddress } from "../../app/stage.ts";
-import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
+import { InHat } from "../../ui/parts/InHat.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { Seal } from "../../ui/parts/Seal.tsx";
+import { Slip } from "../../ui/parts/Slip.tsx";
 import { RoundCorner, eyebrowOf, useHost } from "./RoundBits.tsx";
 import s from "./round.module.css";
 import type { RoundProps } from "./shared.ts";
@@ -25,9 +25,9 @@ export function Message({ round, stage }: RoundProps & { stage: Stage }) {
       title={said.title}
       lede={said.lede}
       art={
-        <ArchFrame closed className={s.card}>
-          <Seal size={88} broken={stage.kind === "out" || stage.kind === "cancelled"} label="A sealed card" />
-        </ArchFrame>
+        <InHat className={s.card}>
+          <Slip open={stage.kind === "out" || stage.kind === "cancelled"} label="A sealed card" />
+        </InHat>
       }
       artFirst
       foot={<Button onClick={() => navigate("/")}>Go to your hats</Button>}

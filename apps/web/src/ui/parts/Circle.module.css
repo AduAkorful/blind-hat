@@ -11,7 +11,7 @@
 .line {
   position: absolute;
   inset: 17%;
-  border: 1px solid var(--line-soft);
+  border: 1.5px solid var(--line);
   border-radius: 50%;
 }
 
@@ -44,13 +44,13 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font: italic 400 17px / 1.2 var(--serif);
-  color: var(--cream);
-  animation: rise var(--t-seal) var(--ease) both;
+  font: 400 25px / 1 var(--hand);
+  color: var(--ink);
+  animation: rise var(--t-unfold) var(--ease) both;
 }
 
 .you .name {
-  color: var(--gold);
+  color: var(--accent-hi);
 }
 
 /* A card nobody has revealed: an empty mark where the name will go. */
@@ -62,8 +62,8 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 1px solid var(--gold);
-  background: var(--gold);
+  border: 1px solid var(--accent);
+  background: var(--accent);
 }
 
 .hidden::before {
@@ -80,8 +80,8 @@
 
 .you.mark::before {
   box-shadow:
-    0 0 0 3px var(--ox-1),
-    0 0 0 4px var(--gold);
+    0 0 0 3px var(--ground),
+    0 0 0 4px var(--accent);
 }
 
 .list {

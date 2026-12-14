@@ -9,7 +9,7 @@ export function Hanging({ round, token, name, size = 76 }: { round: number; toke
   const sv = useServices();
   const pic = useRead(`tree:${token}`, () => keepsakePicture(sv.rpc, sv.cfg.realm, token));
   return (
-    <Link to={`/r/${round}/ornament`} className={s.link} aria-label={`${name}'s ornament from hat ${round}`}>
+    <Link to={`/r/${round}/ornament`} className={s.link} aria-label={`${name}'s keepsake from hat ${round}`}>
       {pic.value ? <Ornament svg={pic.value.svg} alt="" size={size} /> : <span className={s.empty} style={{ width: size }} aria-hidden />}
     </Link>
   );

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useRead, useServices, useWallet } from "../../app/context.tsx";
 import { Link, navigate } from "../../app/route.tsx";
 import { activeOf, circleOf, memberOf, pairOf, revealsOf, shortAddress } from "../../app/stage.ts";
-import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
+import { InHat } from "../../ui/parts/InHat.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { Circle, CircleList, type CircleSlot } from "../../ui/parts/Circle.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
@@ -15,7 +15,7 @@ import { Ornament } from "../../ui/parts/Ornament.tsx";
 import { Notice, Panel, Small } from "../../ui/parts/Panel.tsx";
 import { PublicNote } from "../../ui/parts/PublicNote.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { Seal } from "../../ui/parts/Seal.tsx";
+import { Slip } from "../../ui/parts/Slip.tsx";
 import { Sheet } from "../../ui/parts/Sheet.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
 import { useAct } from "../host/HostBits.tsx";
@@ -51,7 +51,7 @@ export function useOrnament(round: RoundView | null, m: MemberView | undefined) 
 
 export function MyOrnament({ round, m, size, alt }: { round: RoundView; m: MemberView; size?: number; alt?: string }) {
   const pic = useOrnament(round, m);
-  return <Ornament svg={pic.value?.svg} alt={alt ?? `${nameOf(m)}'s ornament from this round`} size={size} plinth />;
+  return <Ornament svg={pic.value?.svg} alt={alt ?? `${nameOf(m)}'s keepsake from this round`} size={size} />;
 }
 
 /** From exchange day until reveal night: one guess at your giver, or just keep the ornament. */
@@ -74,7 +74,7 @@ export function Guess(props: RoundProps) {
   const prize = round.detectivePot > 0 ? `, and a share of the Detective prize (${gnot(BigInt(round.detectivePot))} in all)` : "";
   const send = () =>
     pick && void act.run("guess", () => flows.guess(sv.app(), round.id, pick), m.guess ? "Your guess is changed." : "Your guess is in.").then((x) => x !== null && refresh());
-  const keep = () => void act.run("keep", () => flows.keep(sv.app(), round.id), "Your ornament is made.").then((x) => x !== null && refresh());
+  const keep = () => void act.run("keep", () => flows.keep(sv.app(), round.id), "Your keepsake is made.").then((x) => x !== null && refresh());
 
   return (
     <Screen
@@ -85,7 +85,7 @@ export function Guess(props: RoundProps) {
       lede={
         guessed
           ? `You guessed ${nameOf(guessed)}. You can change it until reveal night.`
-          : `You have your gift. Pick one name before reveal night. Get it right and your ornament earns the Detective charm${prize}.`
+          : `You have your gift. Pick one name before reveal night. Get it right and your keepsake earns the Detective charm${prize}.`
       }
       foot={
         <>
@@ -93,8 +93,8 @@ export function Guess(props: RoundProps) {
             {m.guess && picked && pick !== m.guess ? `Change my guess to ${nameOf(picked)}` : m.guess ? "Your guess is in" : "Lock in my guess"}
           </Button>
           {m.keepsake === "" && !m.guess ? (
-            <Button kind="link" onClick={keep} busy={act.busy === "keep" ? "Making your ornament…" : undefined}>
-              Skip guessing, keep my ornament
+            <Button kind="link" onClick={keep} busy={act.busy === "keep" ? "Making your keepsake…" : undefined}>
+              Skip guessing, make my keepsake
             </Button>
           ) : null}
         </>
@@ -102,11 +102,11 @@ export function Guess(props: RoundProps) {
       side={
         <div className={s.stack}>
           {m.keepsake ? (
-            <Panel label="Your ornament">
+            <Panel label="Your keepsake">
               <div className={s.ornamentSide}>
                 <MyOrnament round={round} m={m} size={150} />
                 <Button kind="secondary" small onClick={() => navigate(`/r/${round.id}/ornament`)}>
-                  See your ornament
+                  See your keepsake
                 </Button>
               </div>
             </Panel>
@@ -152,29 +152,29 @@ export function Keep(props: RoundProps) {
       layout="split"
       corner={<RoundCorner round={round} />}
       eyebrow={`Exchange day · ${eyebrowOf(round)}`}
-      title={kept ? "Your ornament is made" : "Gifts change hands today"}
-      lede={kept ? "Drawn from this round's hat and your card, so nobody else's looks like it." : "Keep an ornament drawn from this round's hat and your card. It's yours alone."}
+      title={kept ? "Your keepsake is made" : "Gifts change hands today"}
+      lede={kept ? "Drawn from this round's hat and your card, so nobody else's looks like it." : "Make a picture drawn from this round's hat and your card. It's yours alone."}
       art={
         kept ? (
           <MyOrnament round={round} m={m} size={240} />
         ) : (
-          <ArchFrame closed className={s.card}>
-            <Seal size={88} label="This round's seal" />
+          <InHat className={s.card}>
+            <Slip label="A folded card" />
             <p className={s.cardLine}>Exchange day</p>
-          </ArchFrame>
+          </InHat>
         )
       }
       artFirst
       foot={
         <>
           {kept ? (
-            <Button onClick={() => navigate(`/r/${round.id}/ornament`)}>See your ornament</Button>
+            <Button onClick={() => navigate(`/r/${round.id}/ornament`)}>See your keepsake</Button>
           ) : (
             <Button
-              onClick={() => void act.run("keep", () => flows.keep(sv.app(), round.id), "Your ornament is made.").then((x) => x !== null && refresh())}
-              busy={act.busy ? "Making your ornament…" : undefined}
+              onClick={() => void act.run("keep", () => flows.keep(sv.app(), round.id), "Your keepsake is made.").then((x) => x !== null && refresh())}
+              busy={act.busy ? "Making your keepsake…" : undefined}
             >
-              Keep my ornament
+              Make my keepsake
             </Button>
           )}
           <Button kind="link" onClick={() => setPerson(true)}>
@@ -183,7 +183,7 @@ export function Keep(props: RoundProps) {
         </>
       }
     >
-      {act.problem ? <Notice title="Your ornament isn't made yet">{act.problem}</Notice> : null}
+      {act.problem ? <Notice title="Your keepsake isn't made yet">{act.problem}</Notice> : null}
     </Screen>
   );
 }
@@ -254,7 +254,7 @@ export function Night({ round, words, refresh, now }: RoundProps) {
       artFirst
       foot={
         <>
-          {m.keepsake ? <Button onClick={() => navigate(`/r/${round.id}/ornament`)}>See your ornament</Button> : null}
+          {m.keepsake ? <Button onClick={() => navigate(`/r/${round.id}/ornament`)}>See your keepsake</Button> : null}
           <Button kind="secondary" onClick={() => setSheet(true)}>
             See the whole circle
           </Button>

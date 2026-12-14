@@ -5,39 +5,35 @@
 }
 
 .label {
-  font-size: var(--fs-eyebrow);
-  letter-spacing: var(--track-eyebrow);
-  text-transform: uppercase;
-  color: var(--gold);
+  font: 600 15px / 1.4 var(--sans);
+  color: var(--ink);
 }
 
-/* An underline, not a box: the field reads as a line on a card. */
 .input {
   width: 100%;
-  padding: 8px 0 10px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  color: var(--cream);
-  font: 400 var(--fs-field) / 1.35 var(--serif);
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground-lo);
+  color: var(--ink);
+  font: 400 var(--fs-field) / 1.4 var(--sans);
   resize: vertical;
   transition: border-color var(--t-fast);
 }
 
 .input:focus-visible {
-  outline: none;
-  border-bottom-color: var(--gold);
-  box-shadow: 0 1px 0 var(--gold);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  border-color: var(--accent);
 }
 
 .input[aria-invalid="true"] {
-  border-bottom-color: var(--cream);
+  border-color: var(--ink);
 }
 
 .input:disabled {
   color: var(--dim);
-  border-bottom-style: dashed;
+  border-style: dashed;
 }
 
 .input[type="datetime-local"] {
@@ -76,5 +72,5 @@ textarea.input {
 
 .over {
   margin-left: auto;
-  color: var(--cream);
+  color: var(--ink);
 }

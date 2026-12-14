@@ -9,15 +9,31 @@
 
 .pips span {
   height: 8px;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--empty);
   transition: background-color var(--t-fast);
 }
 
 .pips .on {
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+  background: var(--c, var(--paper));
 }
 
 .pips .now {
-  background: var(--cream);
+  background: var(--accent);
+}
+
+.pips span:nth-child(5n + 1) {
+  --c: var(--paper-1);
+}
+
+.pips span:nth-child(5n + 2) {
+  --c: var(--paper-2);
+}
+
+.pips span:nth-child(5n + 3) {
+  --c: var(--paper-3);
+}
+
+.pips span:nth-child(5n + 4) {
+  --c: var(--paper-4);
 }

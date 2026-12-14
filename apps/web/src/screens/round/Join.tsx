@@ -2,13 +2,13 @@ import { LIMITS, type Registered, flows, gnot } from "@blind-hat/client";
 import { useEffect, useState } from "react";
 import { type Job, useJob, useRead, useServices, useWallet } from "../../app/context.tsx";
 import { memberOf } from "../../app/stage.ts";
-import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
+import { InHat } from "../../ui/parts/InHat.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
 import { Details, Notice, Panel, Small } from "../../ui/parts/Panel.tsx";
 import { ProofPips } from "../../ui/parts/ProofPips.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { Seal } from "../../ui/parts/Seal.tsx";
+import { Slip } from "../../ui/parts/Slip.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
 import { problemWords } from "../../ui/words.ts";
 import { HatNotice, RoundCorner, RoundDates, eyebrowOf } from "./RoundBits.tsx";
@@ -56,10 +56,9 @@ function JoinSteps({ round, refresh, onRegistered, first }: RoundProps & { onReg
         title="Put your card in again"
         lede="Shuffle it back in. Your name and wish stay as they were."
         art={
-          <ArchFrame closed className={s.card}>
-            <Seal size={88} label="Your card" />
-            <p className={s.cardLine}>{name || "Your card"}</p>
-          </ArchFrame>
+          <InHat className={s.card}>
+            <Slip outside={name || undefined} label="Your card" />
+          </InHat>
         }
         artFirst
         foot={<Button onClick={afterName}>Shuffle in again</Button>}
@@ -201,9 +200,9 @@ export function MixAgain({ round, refresh }: RoundProps) {
         title="Shuffle in, then open once more"
         lede="The hat is being drawn again. Your card stays in; shuffle the hat once, and open your card when the draw begins."
         art={
-          <ArchFrame closed className={s.card}>
-            <Seal size={88} label="Your card" />
-          </ArchFrame>
+          <InHat className={s.card}>
+            <Slip label="Your card" />
+          </InHat>
         }
         artFirst
         foot={<Button onClick={go}>Shuffle the hat</Button>}

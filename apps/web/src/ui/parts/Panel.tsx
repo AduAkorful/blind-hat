@@ -40,7 +40,7 @@ export function Notice({ title, children }: { title: ReactNode; children?: React
   );
 }
 
-/** One dot per member: gold once they have opened. */
+/** One dot per member: coral once they have opened. */
 export function Dots({ done, total, label }: { done: number; total: number; label: string }) {
   return (
     <div className={s.dots} role="img" aria-label={label}>

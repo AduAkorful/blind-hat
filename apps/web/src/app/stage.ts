@@ -99,7 +99,7 @@ export const shortAddress = (a: string): string => (a.length > 14 ? `${a.slice(0
 export const nameOf = (r: RoundView, addr: string): string => memberOf(r, addr)?.name || shortAddress(addr);
 
 /**
- * The waiting room's place cards: members whose card is in (sealed once
+ * The waiting room's slips: members whose card is in (sealed once
  * checked, glowing while the check runs), then invited people and members
  * whose card was wound back, who are not in yet.
  */

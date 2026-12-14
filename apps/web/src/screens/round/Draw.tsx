@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { useJob, useServices } from "../../app/context.tsx";
 import { Link } from "../../app/route.tsx";
 import { opensOf } from "../../app/stage.ts";
-import { ArchFrame } from "../../ui/parts/ArchFrame.tsx";
+import { InHat } from "../../ui/parts/InHat.tsx";
+import { Paper } from "../../ui/parts/Paper.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Dots, Notice, Panel, Small } from "../../ui/parts/Panel.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
-import { Seal } from "../../ui/parts/Seal.tsx";
+import { Slip } from "../../ui/parts/Slip.tsx";
 import { problemWords } from "../../ui/words.ts";
 import { RoundCorner, RoundDates, RoundRules, eyebrowOf, useHost } from "./RoundBits.tsx";
 import s from "./round.module.css";
@@ -28,10 +29,10 @@ export function OpenCard({ round, refresh }: RoundProps) {
       title="The draw has begun"
       lede="Open your card once. When everyone has opened theirs, you'll see who you give to."
       art={
-        <ArchFrame closed className={s.card}>
-          <Seal size={96} label="Your card, sealed" />
+        <InHat className={s.card}>
+          <Slip label="Your card, sealed" />
           <p className={s.cardLine}>Open by {dateLine(round.drawBy, { time: true })}</p>
-        </ArchFrame>
+        </InHat>
       }
       artFirst
       foot={
@@ -60,13 +61,13 @@ export function Opened({ round }: RoundProps) {
       title={left === 1 ? "Waiting for one card" : `Waiting for ${left} cards`}
       lede="Your card is open. Your person shows here once everyone has opened theirs."
       art={
-        <ArchFrame closed className={s.card}>
-          <Seal size={88} label="Your card, opened and still sealed to you" />
+        <InHat className={s.card}>
+          <Slip label="Your card, opened and still sealed to you" />
           <Dots done={o.opened} total={o.total} label={`${o.opened} of ${o.total} cards open`} />
           <p className={s.cardLine}>
             {o.opened} of {o.total} open
           </p>
-        </ArchFrame>
+        </InHat>
       }
       artFirst
     >
@@ -83,13 +84,13 @@ export function Opened({ round }: RoundProps) {
   );
 }
 
-/** Everyone opened: the sealed card that breaks open to the person this member gives to. */
+/** Everyone opened: the folded card that opens to show the person this member gives to. */
 export function Person({ round, words, onBack }: RoundProps & { onBack?: () => void }) {
   const sv = useServices();
   const job = useJob<Recipient | null>();
   const [broken, setBroken] = useState(false);
   const [shown, setShown] = useState(false);
-  const breakSeal = () => {
+  const unfold = () => {
     setBroken(true);
     // Let the halves part before the name shows; at once when motion is reduced.
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -98,7 +99,7 @@ export function Person({ round, words, onBack }: RoundProps & { onBack?: () => v
   const read = () => void job.run((p) => flows.recipient(sv.app(), round.id, p));
   useEffect(() => {
     read();
-    // Reads once when the screen opens; the seal waits for it.
+    // Reads once when the screen opens; the card waits for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const who = job.result;
@@ -110,20 +111,23 @@ export function Person({ round, words, onBack }: RoundProps & { onBack?: () => v
         corner={<RoundCorner round={round} />}
         eyebrow={eyebrowOf(round)}
         title="Your person is ready"
-        lede="Break the seal to see who you give to. Only this browser can read it."
+        lede="Unfold it to see who you give to. Only this browser can read it."
         art={
-          <ArchFrame closed className={s.card}>
-            <Seal size={112} broken={broken} onBreak={job.state === "done" && who ? breakSeal : undefined} label="Break the seal" />
-            <p className={s.cardLine}>{job.state === "running" ? (job.progress?.step ?? "Reading your card…") : job.state === "done" && who ? "Tap the seal" : ""}</p>
-          </ArchFrame>
+          <InHat className={s.card}>
+            <Slip open={broken} onOpen={job.state === "done" && who ? unfold : undefined} label="Unfold your card">
+              <span>you give to</span>
+              <strong>{who?.name}</strong>
+            </Slip>
+            <p className={s.cardLine}>{job.state === "running" ? (job.progress?.step ?? "Reading your card…") : job.state === "done" && who ? "Tap your card to unfold it" : ""}</p>
+          </InHat>
         }
         artFirst
         foot={
           job.state === "failed" || (job.state === "done" && !who) ? (
             <Button onClick={read}>Read my card again</Button>
           ) : (
-            <Button onClick={breakSeal} disabled={job.state !== "done" || broken} busy={job.state === "running" ? "Reading your card…" : undefined}>
-              Break the seal
+            <Button onClick={unfold} disabled={job.state !== "done" || broken} busy={job.state === "running" ? "Reading your card…" : undefined}>
+              Unfold my card
             </Button>
           )
         }
@@ -139,11 +143,13 @@ export function Person({ round, words, onBack }: RoundProps & { onBack?: () => v
       corner={<RoundCorner round={round} />}
       eyebrow={eyebrowOf(round)}
       art={
-        <ArchFrame className={s.card}>
+        <InHat className={s.card}>
+          <Paper className={s.person}>
           <p className={s.cardEyebrow}>You give to</p>
           <p className={s.cardName}>{who.name}</p>
+          </Paper>
           <p className={s.cardLine}>Keep it to yourself until {until}.</p>
-        </ArchFrame>
+        </InHat>
       }
       artFirst
       title={<span className="visually-hidden">You give to {who.name}</span>}
@@ -153,7 +159,7 @@ export function Person({ round, words, onBack }: RoundProps & { onBack?: () => v
         <Panel label="Their wish">{who.wish ? <p className={s.wish}>{who.wish}</p> : <p className={s.rules}>No wish this time. Surprise them.</p>}</Panel>
         <RoundDates round={round} only={["exchangeAt", "revealAt"]} />
         <RoundRules round={round} />
-        <Small>{round.revealAt > 0 ? `From exchange day until reveal night, you can guess who your ${words.giver} was.` : "On exchange day, you can keep an ornament from this round."}</Small>
+        <Small>{round.revealAt > 0 ? `From exchange day until reveal night, you can guess who your ${words.giver} was.` : "On exchange day, you can make a keepsake from this round."}</Small>
       </div>
     </Screen>
   );
@@ -210,9 +216,9 @@ export function AskedToLeave({ round, refresh }: RoundProps) {
       title={`${Host} took you off the list`}
       lede="Your card is still in the hat. One signature takes it out cleanly, so nobody has to shuffle in again."
       art={
-        <ArchFrame closed className={s.card}>
-          <Seal size={88} label="Your card" />
-        </ArchFrame>
+        <InHat className={s.card}>
+          <Slip label="Your card" />
+        </InHat>
       }
       artFirst
       foot={

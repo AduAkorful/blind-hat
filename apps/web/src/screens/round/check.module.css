@@ -35,7 +35,7 @@
 }
 
 .name {
-  font: italic 400 19px / 28px var(--serif);
+  font: 400 19px / 28px var(--sans);
   color: var(--text);
 }
 
@@ -55,29 +55,29 @@
 }
 
 .current .mark {
-  border-color: var(--gold);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--hair);
 }
 
 .ok .mark {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: var(--ox-1);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .ok .name {
-  color: var(--cream);
+  color: var(--ink);
 }
 
 .failed .mark {
-  border-color: var(--cream);
-  background: var(--cream);
-  color: var(--ox-1);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
 }
 
 .failed .name,
 .failed .why {
-  color: var(--cream);
+  color: var(--ink);
 }
 
 .unchecked .mark {
@@ -87,10 +87,10 @@
 
 .result {
   margin: 0 0 6px;
-  font: italic 400 24px / 1.2 var(--serif);
-  color: var(--gold-hi);
+  font: 600 22px / 1.2 var(--sans);
+  color: var(--accent-hi);
 }
 
 .bad {
-  color: var(--cream);
+  color: var(--ink);
 }

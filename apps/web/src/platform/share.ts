@@ -35,7 +35,7 @@ const CARD_H = 363;
 const GAP = 40;
 
 /**
- * "My tree": the newest ornaments on Maison's oxblood, with the nickname and
+ * "My tree": the newest ornaments on the app's plum, with the nickname and
  * the app's name. It carries a nickname the person chose, never an address.
  */
 export async function treePng(svgs: readonly string[], who: string): Promise<Blob> {
@@ -49,29 +49,26 @@ export async function treePng(svgs: readonly string[], who: string): Promise<Blo
   canvas.height = head + rows * (CARD_H + GAP) + foot;
   const c = canvas.getContext("2d")!;
   const g = c.createLinearGradient(0, 0, 0, canvas.height);
-  g.addColorStop(0, "#4a1322");
-  g.addColorStop(1, "#1c060d");
+  g.addColorStop(0, "#3a1f44");
+  g.addColorStop(1, "#1d0f22");
   c.fillStyle = g;
   c.fillRect(0, 0, canvas.width, canvas.height);
-  c.strokeStyle = "rgba(212,175,106,.55)";
-  c.lineWidth = 3;
-  c.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
   c.textAlign = "center";
-  c.fillStyle = "#d4af6a";
-  c.font = "italic 400 44px 'Bodoni Moda Variable', 'Bodoni Moda', Georgia, serif";
+  c.fillStyle = "#ff7a52";
+  c.font = "600 40px 'Rethink Sans Variable', system-ui, sans-serif";
   c.fillText("Blind Hat", canvas.width / 2, 120);
-  c.fillStyle = "#f4e8d3";
-  c.font = "400 58px 'Bodoni Moda Variable', 'Bodoni Moda', Georgia, serif";
-  c.fillText(who ? `${who}'s tree` : "My tree", canvas.width / 2, 195);
+  c.fillStyle = "#fff6ee";
+  c.font = "400 92px 'Nanum Pen Script', cursive";
+  c.fillText(who ? `${who}'s keepsakes` : "My keepsakes", canvas.width / 2, 195);
   imgs.forEach((img, i) => {
     const inRow = Math.min(COLUMNS, imgs.length - Math.floor(i / COLUMNS) * COLUMNS);
     const x = (canvas.width - (inRow * CARD_W + (inRow - 1) * GAP)) / 2 + (i % COLUMNS) * (CARD_W + GAP);
     const y = head + Math.floor(i / COLUMNS) * (CARD_H + GAP);
     c.drawImage(img, x, y, CARD_W, CARD_H);
   });
-  c.fillStyle = "#c9b49a";
-  c.font = "400 30px 'Jost Variable', 'Jost', system-ui, sans-serif";
-  c.fillText(`${items.length} ${items.length === 1 ? "ornament" : "ornaments"} from gift draws nobody could peek at`, canvas.width / 2, canvas.height - 70);
+  c.fillStyle = "#d3bfcf";
+  c.font = "400 30px 'Rethink Sans Variable', system-ui, sans-serif";
+  c.fillText(`${items.length} ${items.length === 1 ? "keepsake" : "keepsakes"} from gift draws nobody could peek at`, canvas.width / 2, canvas.height - 70);
   return toBlob(canvas);
 }
 

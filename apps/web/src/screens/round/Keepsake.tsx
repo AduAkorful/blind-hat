@@ -40,7 +40,7 @@ export function KeepsakeScreen({ id }: { id: number }) {
       <Screen
         corner={<WalletCorner />}
         eyebrow={`Hat ${id}`}
-        title={r.error ? "This hat can't be shown" : "Finding your ornament…"}
+        title={r.error ? "This hat can't be shown" : "Finding your keepsake…"}
         lede={r.error ? problemWords(r.error) : undefined}
         foot={r.error ? <Link to="/">Back to the start</Link> : undefined}
       />
@@ -50,15 +50,15 @@ export function KeepsakeScreen({ id }: { id: number }) {
       <Screen
         corner={<WalletCorner />}
         eyebrow={eyebrowOf(round)}
-        title="No ornament here yet"
+        title="No keepsake here yet"
         lede={
           !me
             ? "Connect the wallet you played this round with."
             : !m
               ? "This wallet didn't play in this round."
               : round.revealAt > 0
-                ? "Your ornament is made from exchange day, when you guess or keep it."
-                : "Your ornament is made from exchange day, when you keep it."
+                ? "Your keepsake is made from exchange day, when you guess or make it."
+                : "Your keepsake is made from exchange day, when you make it."
         }
         foot={<Link to={`/r/${id}`}>Go to the round</Link>}
       />
@@ -83,8 +83,8 @@ export function KeepsakeScreen({ id }: { id: number }) {
       const kind = isDetective(round, m.addr) ? "detective" : "keepsake";
       // A share never names the person you gave to: only the round, and the picture, which carries your own name.
       const text = shareText(kind, round, location.origin, words.giver);
-      const out = await sharePicture(pic.value.svg, `${round.title || `hat-${round.id}`} ornament.png`, text);
-      if (out === "saved") toast("Saved a picture of your ornament.");
+      const out = await sharePicture(pic.value.svg, `${round.title || `hat-${round.id}`} keepsake.png`, text);
+      if (out === "saved") toast("Saved a picture of your keepsake.");
     } catch (e) {
       toast(problemWords(e));
     } finally {
@@ -100,12 +100,12 @@ export function KeepsakeScreen({ id }: { id: number }) {
       eyebrow={eyebrowOf(round)}
       title="Yours, and only yours"
       lede="Drawn from your round's hat and your card, so nobody else's looks like it. It can't be sold or sent on: it's about the person who earned it."
-      art={<Ornament svg={pic.value?.svg} alt={`${m.keptName || m.name}'s ornament`} size={300} plinth />}
+      art={<Ornament svg={pic.value?.svg} alt={`${m.keptName || m.name}'s keepsake`} size={300} />}
       artFirst
       foot={
         <>
           <Button onClick={() => void share()} disabled={!pic.value} busy={sharing ? "Getting the picture ready…" : undefined}>
-            Share your ornament
+            Share your keepsake
           </Button>
           <Button kind="secondary" onClick={() => navigate(`/r/${id}`)}>
             Back to the round

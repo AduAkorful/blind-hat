@@ -5,7 +5,7 @@ import { useRead, useServices, useWallet } from "../app/context.tsx";
 import { sharePicture, sharePng, treePng } from "../platform/share.ts";
 import { navigate } from "../app/route.tsx";
 import { shortAddress } from "../app/stage.ts";
-import { ArchFrame } from "../ui/parts/ArchFrame.tsx";
+import { Paper } from "../ui/parts/Paper.tsx";
 import { Button } from "../ui/parts/Button.tsx";
 import { Field } from "../ui/parts/Field.tsx";
 import { Ornament } from "../ui/parts/Ornament.tsx";
@@ -34,7 +34,7 @@ export default function Profile() {
         corner={<WalletCorner />}
         eyebrow="Profile"
         title="Connect to see your profile"
-        lede="Your tree, awards and wishlist belong to the wallet you play with."
+        lede="Your keepsakes, awards and wishlist belong to the wallet you play with."
         foot={<Button kind="secondary" onClick={() => navigate("/")}>Go to the start</Button>}
       />
     );
@@ -68,9 +68,9 @@ function Signed({ address, ready }: { address: string; ready: boolean }) {
   const labelOf = (key: string): string => designs.value?.awards.find((a) => a.key === key)?.label ?? key;
   const facts = wallet.value?.facts ?? {};
   const line = [
-    `${facts.kept ?? 0} ${facts.kept === 1 ? "ornament" : "ornaments"}`,
+    `${facts.kept ?? 0} ${facts.kept === 1 ? "keepsake" : "keepsakes"}`,
     `${facts.hosted ?? 0} hosted`,
-    `${facts.detective ?? 0} ${facts.detective === 1 ? "Santa" : "Santas"} named`,
+    `${facts.detective ?? 0} right ${facts.detective === 1 ? "guess" : "guesses"}`,
   ].join(" · ");
 
   const dirty = loaded && wallet.value ? nickname !== wallet.value.nickname || wishlist !== wallet.value.wishlist : false;
@@ -105,8 +105,8 @@ function Signed({ address, ready }: { address: string; ready: boolean }) {
         pics.map((p) => p.svg),
         wallet.value?.nickname ?? "",
       );
-      const out = await sharePng(png, "my blind hat tree.png", treeShareText(tree.length, location.origin));
-      if (out === "saved") toast("Saved a picture of your tree.");
+      const out = await sharePng(png, "my blind hat keepsakes.png", treeShareText(tree.length, location.origin));
+      if (out === "saved") toast("Saved a picture of your keepsakes.");
     } catch (e) {
       toast(problemWords(e));
     } finally {
@@ -159,12 +159,12 @@ function Signed({ address, ready }: { address: string; ready: boolean }) {
 
       <section className={s.section} aria-labelledby="tree">
         <h2 id="tree" className={s.h2}>
-          Your tree
+          Your keepsakes
         </h2>
         {rounds.loading && !rounds.value ? <Small>Reading your hats…</Small> : null}
-        {tree.length === 0 && rounds.value ? <p className={s.empty}>Your first ornament hangs here once you finish a round.</p> : null}
+        {tree.length === 0 && rounds.value ? <p className={s.empty}>Your first keepsake shows here once you finish a round.</p> : null}
         {tree.length ? (
-          <ArchFrame className={s.arch}>
+          <Paper className={s.tree}>
             {years.map((y) => {
               const row = tree.filter((t) => t.year === y);
               return (
@@ -177,23 +177,23 @@ function Signed({ address, ready }: { address: string; ready: boolean }) {
                       ))}
                     </div>
                   ) : (
-                    <span className={s.gap}>No ornament this year</span>
+                    <span className={s.gap}>Nothing from this year</span>
                   )}
                 </div>
               );
             })}
-          </ArchFrame>
+          </Paper>
         ) : null}
         {missing > 0 && rounds.value ? (
           <Small>
-            {missing === 1 ? "1 of your ornaments is" : `${missing} of your ${kept} ornaments are`} from {missing === 1 ? "a hat" : "hats"} this browser hasn't opened. Open the round's page to bring {missing === 1 ? "it" : "them"} here.
+            {missing === 1 ? "1 of your keepsakes is" : `${missing} of your ${kept} keepsakes are`} from {missing === 1 ? "a hat" : "hats"} this browser hasn't opened. Open the round's page to bring {missing === 1 ? "it" : "them"} here.
           </Small>
         ) : null}
         {rounds.value?.failed ? <Small>Some hats couldn't be read just now.</Small> : null}
         {tree.length ? (
           <div className={s.row}>
             <Button kind="secondary" small busy={sharing ? "Getting the picture ready…" : undefined} onClick={() => void shareTree()}>
-              Share my tree
+              Share my keepsakes
             </Button>
           </div>
         ) : null}
@@ -218,7 +218,7 @@ function Signed({ address, ready }: { address: string; ready: boolean }) {
             </div>
           ))}
         </div>
-        {wallet.value && wallet.value.awards.length === 0 && ready2claim.length === 0 ? <p className={s.empty}>Awards come from playing: finishing a round, naming your Santa, hosting.</p> : null}
+        {wallet.value && wallet.value.awards.length === 0 && ready2claim.length === 0 ? <p className={s.empty}>Awards come from playing: finishing a round, guessing who had you, hosting.</p> : null}
         {ready2claim.length && !ready ? <Small>Connect your wallet to claim.</Small> : null}
       </section>
 
@@ -226,7 +226,7 @@ function Signed({ address, ready }: { address: string; ready: boolean }) {
         <h2 id="about" className={s.h2}>
           About you
         </h2>
-        <Field label="Nickname" value={nickname} onChange={setNickname} maxBytes={NICKNAME_MAX} isPublic="Public, and printed on ornaments made from now on" disabled={!loaded} />
+        <Field label="Nickname" value={nickname} onChange={setNickname} maxBytes={NICKNAME_MAX} isPublic="Public, and printed on keepsakes made from now on" disabled={!loaded} />
         <Field
           label="Your standing wishlist"
           value={wishlist}

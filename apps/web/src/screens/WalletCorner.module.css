@@ -13,14 +13,14 @@
 }
 
 .chip:hover {
-  border-color: var(--gold);
+  border-color: var(--accent);
 }
 
 .dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--accent);
 }
 
 .corner {
@@ -36,7 +36,7 @@
   justify-content: center;
   width: var(--tap);
   height: 36px;
-  color: var(--gold-hi);
+  color: var(--accent-hi);
 }
 
 .count {
@@ -47,8 +47,8 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  background: var(--gold);
-  color: var(--ox-0);
-  font: 600 10px / 16px var(--sans);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 11px / 16px var(--sans);
   text-align: center;
 }

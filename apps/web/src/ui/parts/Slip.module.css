@@ -1,0 +1,150 @@
+/* The box is the folded slip. The sheet is twice as tall: its bottom half fills
+   the box and its top half is folded down over it. Opening lifts the top half and
+   moves the sheet down by half a box, so it stays centred. */
+.slip {
+  --s: 230px;
+  --h: calc(var(--s) * 0.42);
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--s);
+  height: var(--h);
+  margin: calc(var(--h) / 2) 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--paper-ink);
+  perspective: 900px;
+  transform: rotate(-4deg);
+  transition: transform var(--t-unfold) var(--ease);
+}
+
+.open {
+  transform: rotate(-2deg);
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform var(--t-unfold) var(--ease);
+}
+
+.open .sheet {
+  transform: translateY(50%);
+}
+
+.half {
+  position: absolute;
+  inset: 0;
+}
+
+.bottom {
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-paper) var(--radius-paper);
+  background: linear-gradient(#eadfe6, var(--paper) 22%);
+  box-shadow: var(--lift);
+}
+
+.top {
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  transition: transform var(--t-unfold) var(--ease);
+  /* Laid down over the bottom half, not quite flat. */
+  transform: rotateX(4deg);
+}
+
+.open .top {
+  transform: rotateX(180deg);
+}
+
+/* Folded, the outside faces you. Opened, the half has turned over its top edge,
+   so the inside face is drawn upside down to read the right way up. */
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1px 1px var(--radius-paper) var(--radius-paper);
+  background: linear-gradient(var(--paper) 82%, #efe5ea);
+  box-shadow: 0 -1px 0 #fff;
+}
+
+.front {
+  transform: rotateX(180deg);
+  border-radius: var(--radius-paper) var(--radius-paper) 0 0;
+  background: linear-gradient(var(--paper) 86%, #f1e8ec);
+}
+
+.outside {
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 calc(var(--s) * 0.17) / 1.1 var(--hand);
+}
+
+/* What is inside is written once on each half, and each shows its own part. */
+.inside {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 0;
+  height: calc(var(--h) * 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font: 400 calc(var(--s) * 0.1) / 1 var(--hand);
+}
+
+.inside strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: calc(var(--s) * 0.32);
+  line-height: 1.05;
+}
+
+.bottom .inside {
+  top: calc(var(--h) * -1);
+}
+
+.mini {
+  margin: 0;
+}
+
+.mini .bottom {
+  box-shadow: 0 2px 6px rgb(12 2 16 / 45%);
+}
+
+.mini .back {
+  background: linear-gradient(var(--paper) 60%, #dccbd8);
+}
+
+.hit {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-paper);
+  background: none;
+}
+
+.slip:has(.hit):hover {
+  transform: rotate(-4deg) translateY(-3px);
+}
+
+.slip:has(.hit):hover .top {
+  transform: rotateX(16deg);
+}

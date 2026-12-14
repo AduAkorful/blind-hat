@@ -8,7 +8,7 @@ import { memberOf } from "../app/stage.ts";
 import { Button } from "../ui/parts/Button.tsx";
 import { Ornament } from "../ui/parts/Ornament.tsx";
 import { Screen } from "../ui/parts/Screen.tsx";
-import { Seal } from "../ui/parts/Seal.tsx";
+import { Slip } from "../ui/parts/Slip.tsx";
 import { problemWords } from "../ui/words.ts";
 import { Hanging } from "./Hanging.tsx";
 import s from "./Home.module.css";
@@ -62,7 +62,7 @@ export function YourHats({ address }: { address: string }) {
           {tree.length ? (
             <div className={s.tree}>
               <div className={s.treeHead}>
-                <p className={s.eyebrow}>Your tree</p>
+                <p className={s.eyebrow}>Your keepsakes</p>
                 <Link to="/me">See all</Link>
               </div>
               <div className={s.treeRow}>
@@ -112,14 +112,14 @@ export function YourHats({ address }: { address: string }) {
   );
 }
 
-/** The hat's picture: your ornament once it is made, otherwise the seal. */
+/** The hat's picture: your ornament once it is made, otherwise a folded card. */
 function HatThumb({ round, me }: { round: RoundView; me: string }) {
   const sv = useServices();
   const token = memberOf(round, me)?.keepsake ?? "";
   const pic = useRead(token ? `thumb:${token}` : null, () => keepsakePicture(sv.rpc, sv.cfg.realm, token));
   return (
     <span className={s.thumb}>
-      {pic.value ? <Ornament svg={pic.value.svg} alt="" size={46} /> : <Seal size={40} />}
+      {pic.value ? <Ornament svg={pic.value.svg} alt="" size={46} /> : <Slip size={58} />}
     </span>
   );
 }

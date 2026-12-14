@@ -81,7 +81,7 @@ export function CheckScreen({ id }: { id: number }) {
       eyebrow={round ? eyebrowOf(round) : `Hat ${id}`}
       title={
         <>
-          Check it <em>yourself</em>
+          Check it yourself
         </>
       }
       lede="Your browser reads every shuffle and every opened card from the chain and checks each proof, the same way the checker does. Nothing is sent."

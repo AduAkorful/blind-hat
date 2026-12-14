@@ -76,8 +76,8 @@ export function ThemePicker({ design, occasion, value, onChange }: { design: str
   const themes = designs.get(design)?.themes ?? [];
   return (
     <fieldset className={s.group}>
-      <legend className={s.legend}>The look of the ornaments</legend>
-      <div className={s.themes} role="radiogroup" aria-label="The look of the ornaments">
+      <legend className={s.legend}>The look of the keepsakes</legend>
+      <div className={s.themes} role="radiogroup" aria-label="The look of the keepsakes">
         <button type="button" role="radio" aria-checked={value === ""} className={s.theme} onClick={() => onChange("")}>
           <span className={s.surprise} aria-hidden>
             ?
@@ -91,7 +91,7 @@ export function ThemePicker({ design, occasion, value, onChange }: { design: str
           </button>
         ))}
       </div>
-      <p className={s.small}>Each person's ornament is still their own: the look picks the colours the round shares. "Surprise us" lets the draw pick.</p>
+      <p className={s.small}>Each person's keepsake is still their own: the look picks the colours the round shares. "Surprise us" lets the draw pick.</p>
     </fieldset>
   );
 }
