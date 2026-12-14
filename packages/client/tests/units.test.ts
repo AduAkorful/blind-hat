@@ -173,8 +173,8 @@ describe("small pieces", () => {
   });
 
   it("words a tree and an award share without naming anyone", () => {
-    expect(treeShareText(3, "https://x")).toBe("My tree on Blind Hat: 3 ornaments from gift draws nobody could peek at. https://x");
-    expect(treeShareText(1, "u")).toContain("1 ornament ");
+    expect(treeShareText(3, "https://x")).toBe("My keepsakes on Blind Hat: 3 from gift draws nobody could peek at. https://x");
+    expect(treeShareText(1, "u")).toContain("1 from gift draws");
     expect(awardShareText("Detective", "u")).toBe("I earned the Detective award on Blind Hat. u");
   });
 

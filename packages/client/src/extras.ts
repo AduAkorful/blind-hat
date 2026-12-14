@@ -84,7 +84,7 @@ export function shareText(kind: ShareKind, r: Pick<RoundView, "title" | "members
 }
 
 /** Words to go with a picture of a wallet's tree. It names nobody and no round. */
-export const treeShareText = (count: number, url: string): string => `My tree on Blind Hat: ${count} ${count === 1 ? "ornament" : "ornaments"} from gift draws nobody could peek at. ${url}`;
+export const treeShareText = (count: number, url: string): string => `My keepsakes on Blind Hat: ${count} from gift draws nobody could peek at. ${url}`;
 
 /** Words to go with a picture of an award. */
 export const awardShareText = (label: string, url: string): string => `I earned the ${label} award on Blind Hat. ${url}`;
