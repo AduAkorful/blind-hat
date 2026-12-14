@@ -1,0 +1,325 @@
+/* The review step: the invitation as a letter, and the bill with the approvals beside it. */
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--gap-xs);
+}
+
+.letter {
+  width: 100%;
+  padding: 36px 22px 30px;
+}
+
+.by {
+  margin: 0;
+  color: var(--mute);
+}
+
+.title {
+  margin: 10px 0 0;
+  font: 400 clamp(50px, 12vw, 84px) / 0.9 var(--hand);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.rules {
+  max-width: 46ch;
+  margin: 18px auto 0;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* A phone reads the dates down the letter; wider screens read them across it. */
+.dates {
+  margin: 30px 0 0;
+  text-align: left;
+}
+
+.dates div {
+  display: grid;
+  grid-template-columns: 1fr auto 5.5em;
+  gap: var(--gap-s);
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.dates dt {
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+
+.dates dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dates .time {
+  font-weight: 400;
+  font-size: var(--fs-small);
+  color: var(--mute);
+  text-align: right;
+}
+
+.edit {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-hi);
+  font: 400 15px / 1 var(--sans);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.edit:hover {
+  color: var(--ink);
+}
+
+.pair {
+  display: grid;
+  gap: var(--gap-xl);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-m);
+  min-height: var(--tap);
+  margin-bottom: var(--gap-xs);
+}
+
+.head h2 {
+  margin: 0;
+  font: 600 var(--fs-h2) / 1.2 var(--sans);
+  color: var(--ink);
+}
+
+/* Each person is a slip of paper, in the hat's four colours. */
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slip {
+  padding: 9px 12px;
+  border-radius: var(--radius-paper);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font: 500 14px / 1.2 var(--sans);
+}
+
+.slip:nth-child(4n + 2) {
+  background: var(--paper-2);
+}
+
+.slip:nth-child(4n + 3) {
+  background: var(--paper-3);
+}
+
+.slip:nth-child(4n + 4) {
+  background: var(--paper-4);
+}
+
+.linkSlip {
+  padding: 8px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-paper);
+  font: 500 14px / 1.2 var(--sans);
+  color: var(--text);
+}
+
+.more {
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+
+.look {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-m);
+}
+
+.look p {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.look strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.look p span {
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+
+/* The bill. */
+.pay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-m);
+  padding: 24px 22px;
+  border-radius: 18px;
+  background: var(--ground-hi);
+  text-align: left;
+}
+
+.payLabel {
+  margin: 0 0 -10px;
+  font: 400 var(--fs-body) / 1.3 var(--sans);
+  color: var(--mute);
+}
+
+.total {
+  margin: 0;
+  font: 600 42px / 1.05 var(--sans);
+  letter-spacing: var(--tight);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.bill {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+  margin: 0;
+}
+
+.bill div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-m);
+}
+
+.bill dt {
+  color: var(--mute);
+}
+
+.bill dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The two approvals, in the order the wallet asks for them. */
+.steps {
+  margin: 0;
+  padding: var(--gap-m) 0 0;
+  border-top: 1px solid var(--hair);
+  list-style: none;
+  counter-reset: approval;
+}
+
+.steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+  padding-left: 42px;
+  counter-increment: approval;
+}
+
+.steps li::before {
+  content: counter(approval);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font: 600 14px / 1 var(--sans);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--mute);
+}
+
+.steps .next::before {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.steps .done::before {
+  content: "✓";
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.stepName {
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--mute);
+}
+
+.next .stepName,
+.done .stepName {
+  color: var(--ink);
+}
+
+.stepNote {
+  margin-top: -4px;
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+
+@media (min-width: 640px) {
+  .letter {
+    padding: 52px 40px 36px;
+  }
+
+  .dates {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: var(--gap-m);
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
+    text-align: center;
+  }
+
+  .dates div {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .dates dd {
+    margin-top: 4px;
+  }
+
+  .dates .time {
+    text-align: center;
+  }
+
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1100px) {
+  .pay {
+    position: sticky;
+    top: 28px;
+  }
+}

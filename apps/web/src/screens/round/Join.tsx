@@ -1,4 +1,4 @@
-import { LIMITS, type Registered, flows, gnot } from "@blind-hat/client";
+import { LIMITS, type Registered, Unconfirmed, flows, gnot } from "@blind-hat/client";
 import { useEffect, useState } from "react";
 import { type Job, useJob, useRead, useServices, useWallet } from "../../app/context.tsx";
 import { memberOf } from "../../app/stage.ts";
@@ -249,7 +249,7 @@ function ShuffleView({
       }
     >
       {job.state === "failed" ? (
-        <Notice title="Nothing was sent">{problemWords(job.error)}</Notice>
+        <Notice title={job.error instanceof Unconfirmed ? "Sent, but not in the hat yet" : "Nothing was sent"}>{problemWords(job.error)}</Notice>
       ) : (
         <div className={s.stack}>
           <p className={s.status} aria-live="polite">

@@ -169,7 +169,11 @@ describe("draftProblem", () => {
 describe("readSaved", () => {
   it("reads back what was saved and refuses anything else", () => {
     const draft = { ...newDraft(NOW, "secret-santa"), title: "Office", links: 2 };
-    expect(readSaved(JSON.stringify({ draft, made: null }))).toEqual({ draft, made: null });
+    expect(readSaved(JSON.stringify({ draft, made: null }))).toEqual({ draft, made: null, sent: null });
+    const sent = { what: "round", hash: "aGFzaA==", height: 12 };
+    expect(readSaved(JSON.stringify({ draft, made: null, sent }))?.sent).toEqual(sent);
+    // A damaged record of a sent step is dropped, and the draft kept.
+    expect(readSaved(JSON.stringify({ draft, made: null, sent: { ...sent, hash: "" } }))).toEqual({ draft, made: null, sent: null });
     expect(readSaved(JSON.stringify({ draft, made: 7 }))?.made).toBe(7);
     expect(readSaved(null)).toBeNull();
     expect(readSaved("{")).toBeNull();

@@ -110,10 +110,29 @@ export function newDraft(now: number, occasion: string): Draft {
   };
 }
 
-/** A draft kept in the tab, so a reload doesn't lose it; made is the round once Create went through. */
+/** A step the wallet has sent that no block holds yet, and the chain's height when it was. */
+export interface SentStep {
+  what: "round" | "invitations";
+  hash: string;
+  height: number;
+}
+
+/**
+ * A draft kept in the tab, so a reload doesn't lose it. made is the round once
+ * Create went through; sent is a step still on its way, so it is looked for
+ * rather than sent twice.
+ */
 export interface SavedDraft {
   draft: Draft;
   made: number | null;
+  sent: SentStep | null;
+}
+
+function readSent(v: unknown): SentStep | null {
+  if (typeof v !== "object" || v === null) return null;
+  const { what, hash, height } = v as Record<string, unknown>;
+  if ((what !== "round" && what !== "invitations") || typeof hash !== "string" || !hash || !Number.isSafeInteger(height)) return null;
+  return { what, hash, height: height as number };
 }
 
 /** A saved draft read back, or null unless every field has the shape newDraft gives it. */
@@ -126,7 +145,7 @@ export function readSaved(text: string | null): SavedDraft | null {
     return null;
   }
   if (typeof v !== "object" || v === null) return null;
-  const { draft, made } = v as { draft?: unknown; made?: unknown };
+  const { draft, made, sent } = v as { draft?: unknown; made?: unknown; sent?: unknown };
   if (made !== null && !(typeof made === "number" && Number.isSafeInteger(made) && made > 0)) return null;
   if (typeof draft !== "object" || draft === null) return null;
   const shape = newDraft(0, "");
@@ -135,7 +154,7 @@ export function readSaved(text: string | null): SavedDraft | null {
   }
   const d = draft as Draft;
   if (!Number.isSafeInteger(d.links) || d.links < 0) return null;
-  return { draft: d, made };
+  return { draft: d, made, sent: readSent(sent) };
 }
 
 /** "0.5" or "1.25" as ugnot; null unless it is a plain amount with at most six decimals. Empty is zero. */

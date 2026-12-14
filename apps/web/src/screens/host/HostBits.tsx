@@ -2,13 +2,26 @@
 import type { Input } from "@blind-hat/ornament";
 import { designs } from "@blind-hat/ornament";
 import { useEffect, useId, useRef, useState } from "react";
-import { DATE_STEPS, type DateKey, type Dates, daysOf, fromLocalInput, moveDate, toLocalInput } from "../../app/draft.ts";
+import type { DesignsView } from "@blind-hat/chain";
+import { useRead, useServices, useWallet } from "../../app/context.tsx";
+import { DATE_STEPS, type DateKey, type Draft, type Dates, daysOf, fromLocalInput, moveDate, toLocalInput } from "../../app/draft.ts";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
 import { Ornament } from "../../ui/parts/Ornament.tsx";
 import { toast } from "../../ui/parts/Toast.tsx";
 import { DATE_LABELS, problemWords } from "../../ui/words.ts";
 import s from "./host.module.css";
+
+/** The draft's design, or its occasion's default. */
+export const designOf = (d: Draft, list: DesignsView): string => d.design || list.occasions.find((o) => o.key === d.occasion)?.default || "";
+
+/** The host's name as guests will read it on the invitation. */
+export function useHostName(): string {
+  const sv = useServices();
+  const w = useWallet();
+  const p = useRead(w.address ? `wallet:${w.address}` : null, () => sv.reads.wallet(w.address!));
+  return p.value?.nickname || "The host";
+}
 
 /** Copies text, and says so. False when the browser refused. */
 export async function copyText(text: string, done = "Copied."): Promise<boolean> {

@@ -1,10 +1,9 @@
 // `/new`: the host starts a hat. Four steps on one route (the round, people,
 // fees and prize, review), then sending and the links to share.
 import type { DesignsView } from "@blind-hat/chain";
-import { designs } from "@blind-hat/ornament";
-import { LIMITS, RELAY_FEE, flows, gnot, potPreview, redrawRiskLine, shareText } from "@blind-hat/client";
+import { LIMITS, RELAY_FEE, gnot, potPreview, redrawRiskLine, shareText } from "@blind-hat/client";
 import { useEffect, useState } from "react";
-import { useJob, useNow, useRead, useRound, useServices, useWallet } from "../../app/context.tsx";
+import { useNow, useRead, useRound, useServices, useWallet } from "../../app/context.tsx";
 import {
   type Draft,
   type DraftStep,
@@ -13,12 +12,11 @@ import {
   draftFrom,
   draftProblem,
   invitees,
+  type SentStep,
   newDraft,
-  newRoundOf,
   parseGnot,
   peopleOf,
   readSaved,
-  rulesOf,
   walletsOf,
 } from "../../app/draft.ts";
 import { Link, navigate } from "../../app/route.tsx";
@@ -26,12 +24,13 @@ import { Paper } from "../../ui/parts/Paper.tsx";
 import { Button } from "../../ui/parts/Button.tsx";
 import { dateLine } from "../../ui/parts/DateLine.tsx";
 import { Field } from "../../ui/parts/Field.tsx";
-import { Details, Notice, Panel, Small } from "../../ui/parts/Panel.tsx";
+import { Panel, Small } from "../../ui/parts/Panel.tsx";
 import { Screen } from "../../ui/parts/Screen.tsx";
 import { aboutGnot, occasionWords, problemWords } from "../../ui/words.ts";
 import { CalendarButton } from "../round/RoundBits.tsx";
 import { WalletCorner } from "../WalletCorner.tsx";
-import { DatePlan, Stepper, ThemePicker, copyText } from "./HostBits.tsx";
+import { DatePlan, Stepper, ThemePicker, copyText, designOf, useHostName } from "./HostBits.tsx";
+import { Review } from "./Review.tsx";
 import s from "./host.module.css";
 
 type Step = DraftStep | "review";
@@ -50,11 +49,13 @@ export function NewHat({ from }: { from: number | null }) {
   const [draft, setDraft] = useState<Draft | null>(() => {
     if (!saved) return null;
     // Dates saved days ago may have passed by now; a round already made keeps the ones it has.
-    const stale = saved.made === null && datesProblem(saved.draft, now, sv.cfg.timing);
+    const stale = saved.made === null && saved.sent === null && datesProblem(saved.draft, now, sv.cfg.timing);
     return stale ? { ...saved.draft, ...defaultDates(now) } : saved.draft;
   });
   // The round, once Create went through: trying again, even after a reload, only sends the invitations.
   const [roundId, setRoundId] = useState<number | null>(saved?.made ?? null);
+  // A step the wallet sent that no block holds yet: it is looked for, even after a reload, before anything is sent again.
+  const [sent, setSent] = useState<SentStep | null>(saved?.sent ?? null);
   const [made, setMade] = useState<{ id: number; links: string[]; wallets: number } | null>(null);
 
   // The form starts once the occasions are known, and from the old round when running one again.
@@ -66,8 +67,8 @@ export function NewHat({ from }: { from: number | null }) {
 
   useEffect(() => {
     if (made) store(key, null);
-    else if (draft) store(key, JSON.stringify({ draft, made: roundId }));
-  }, [key, draft, roundId, made]);
+    else if (draft) store(key, JSON.stringify({ draft, made: roundId, sent }));
+  }, [key, draft, roundId, sent, made]);
 
   if (made) return <Share {...made} />;
   if (!draft || !list.value) {
@@ -82,7 +83,7 @@ export function NewHat({ from }: { from: number | null }) {
       />
     );
   }
-  return <Form draft={draft} setDraft={setDraft} list={list.value!} now={now} again={from !== null} made={roundId} setMade={setRoundId} onMade={setMade} />;
+  return <Form draft={draft} setDraft={setDraft} list={list.value!} now={now} again={from !== null} made={roundId} setMade={setRoundId} sent={sent} setSent={setSent} onMade={setMade} />;
 }
 
 /** Session storage, which a locked-down browser may refuse; the form then just isn't kept. */
@@ -111,6 +112,8 @@ function Form({
   again,
   made,
   setMade,
+  sent,
+  setSent,
   onMade,
 }: {
   draft: Draft;
@@ -120,11 +123,13 @@ function Form({
   again: boolean;
   made: number | null;
   setMade: (id: number) => void;
+  sent: SentStep | null;
+  setSent: (s: SentStep | null) => void;
   onMade: (m: { id: number; links: string[]; wallets: number }) => void;
 }) {
   const sv = useServices();
   const w = useWallet();
-  const [step, setStep] = useState<Step>(made === null ? "round" : "review");
+  const [step, setStep] = useState<Step>(made === null && sent === null ? "round" : "review");
   const [tried, setTried] = useState(false);
   const put = (patch: Partial<Draft>) => setDraft({ ...d, ...patch });
   const n = STEPS.indexOf(step) + 1;
@@ -155,7 +160,7 @@ function Form({
   if (step === "round") return <RoundStep d={d} put={put} list={list} eyebrow={eyebrow} foot={foot} now={now} drawLead={sv.cfg.timing.drawLead} dates={tried && problem ? null : datesProblem(d, now, sv.cfg.timing)} />;
   if (step === "people") return <PeopleStep d={d} put={put} eyebrow={eyebrow} foot={foot} />;
   if (step === "pots") return <PotsStep d={d} put={put} eyebrow={eyebrow} foot={foot} />;
-  return <Review d={d} list={list} eyebrow={eyebrow} onBack={() => go("pots")} made={made} setMade={setMade} onMade={onMade} />;
+  return <Review d={d} list={list} now={now} eyebrow={eyebrow} onEdit={go} made={made} setMade={setMade} sent={sent} setSent={setSent} onMade={onMade} />;
 }
 
 interface StepProps {
@@ -163,16 +168,6 @@ interface StepProps {
   put: (patch: Partial<Draft>) => void;
   eyebrow: string;
   foot: React.ReactNode;
-}
-
-const designOf = (d: Draft, list: DesignsView): string => d.design || list.occasions.find((o) => o.key === d.occasion)?.default || "";
-
-/** The host's name as guests will read it on the invitation. */
-function useHostName(): string {
-  const sv = useServices();
-  const w = useWallet();
-  const p = useRead(w.address ? `wallet:${w.address}` : null, () => sv.reads.wallet(w.address!));
-  return p.value?.nickname || "The host";
 }
 
 function RoundStep({ d, put, list, eyebrow, foot, now, drawLead, dates }: StepProps & { list: DesignsView; now: number; drawLead: number; dates: string | null }) {
@@ -335,109 +330,6 @@ function PotsStep({ d, put, eyebrow, foot }: StepProps) {
           <Small>With no reveal night there are no guesses, so no Detective prize.</Small>
         )}
       </div>
-    </Screen>
-  );
-}
-
-function Review({
-  d,
-  list,
-  eyebrow,
-  onBack,
-  made,
-  setMade,
-  onMade,
-}: {
-  d: Draft;
-  list: DesignsView;
-  eyebrow: string;
-  onBack: () => void;
-  made: number | null;
-  setMade: (id: number) => void;
-  onMade: (m: { id: number; links: string[]; wallets: number }) => void;
-}) {
-  const sv = useServices();
-  const w = useWallet();
-  const job = useJob<{ id: number; links: string[]; wallets: number }>();
-  const people = peopleOf(d, w.address);
-  const list2 = invitees(d, w.address);
-  const plan = potPreview({ members: people, starter: parseGnot(d.starter) ?? 0n, links: d.links, relayFee: RELAY_FEE, detective: d.reveal ? (parseGnot(d.detective) ?? 0n) : 0n });
-  const balance = useRead(w.address ? `balance:${w.address}` : null, () => sv.reads.balance(w.address!));
-  const look = d.theme ? (designs.get(designOf(d, list))?.themes.find((t) => t.key === d.theme)?.name ?? d.theme) : "Surprise us";
-  const occasion = list.occasions.find((o) => o.key === d.occasion)?.label ?? d.occasion;
-  const short = balance.value !== null && balance.value < plan.total;
-
-  const send = () =>
-    void job
-      .run(async (p) => {
-        const app = sv.app();
-        let id = made;
-        if (id === null) {
-          p({ step: "Making the round" });
-          id = (await flows.createRound(app, newRoundOf(d, plan.gasPot))).id;
-          setMade(id);
-        }
-        p({ step: "Sending the invitations" });
-        const inv = await flows.invite(app, id, list2, d.links, location.origin);
-        // The host joins on their own page, so the count is of the people they invited.
-        return { id, links: inv.links, wallets: list2.filter((a) => a !== w.address).length };
-      })
-      .then((m) => m && onMade(m));
-
-  const ready = w.status === "ready";
-  return (
-    <Screen
-      layout="wide"
-      corner={<WalletCorner />}
-      eyebrow={eyebrow}
-      title="Ready to send"
-      lede="Check it once. Dates can move later until the draw starts; the rest is set."
-      foot={
-        <>
-          {job.state === "failed" ? (
-            <Notice title={made ? `Hat ${made} is made, but the invitations weren't sent` : "Nothing was sent"}>{problemWords(job.error)}</Notice>
-          ) : made !== null && job.state !== "running" ? (
-            <Notice title={`Hat ${made} is made`}>The invitations aren't sent yet.</Notice>
-          ) : null}
-          {ready ? (
-            <Button onClick={send} busy={job.state === "running" ? `${job.progress?.step ?? "Sending"}…` : undefined}>
-              {made !== null ? "Send the invitations" : job.state === "failed" ? "Try again" : "Approve in your wallet"}
-            </Button>
-          ) : (
-            <Small>Connect your wallet at the top of the page to send the round.</Small>
-          )}
-          <Button kind="secondary" onClick={onBack} disabled={job.state === "running" || made !== null}>
-            Back
-          </Button>
-        </>
-      }
-      side={
-        <Panel label="Your wallet will ask you to send">
-          <p className={s.big}>{gnot(plan.total)}</p>
-          <Small>
-            {made === null ? "Two approvals: the first makes the round and sends the fees and prize with it, the second sends the invitations." : "One more approval sends the invitations."}
-          </Small>
-          {short ? <p className={s.problem}>Your wallet holds {gnot(balance.value!)}, less than this. Add GNOT first.</p> : null}
-        </Panel>
-      }
-    >
-      <Panel>
-        <Details
-          rows={[
-            ["Name", d.title.trim()],
-            ["Occasion", occasion],
-            ...(rulesOf(d) ? ([["Rules", <span className={s.message}>{rulesOf(d)}</span>]] as [string, React.ReactNode][]) : []),
-            ["Names in by", dateLine(d.registerBy, { time: true })],
-            ["Open your card by", dateLine(d.drawBy, { time: true })],
-            ["Exchange day", dateLine(d.exchangeAt, { time: true })],
-            ["Reveal night", d.reveal ? dateLine(d.revealAt, { time: true }) : "None"],
-            ["People", `${list2.length} by wallet, ${d.links} by link`],
-            ["Look", look],
-            ["Fees for everyone", gnot(plan.gasPot)],
-            ["Detective prize", d.reveal && plan.total > plan.gasPot ? gnot(plan.total - plan.gasPot) : "None"],
-          ]}
-        />
-      </Panel>
     </Screen>
   );
 }
