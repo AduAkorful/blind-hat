@@ -22,7 +22,9 @@ async function boot(): Promise<Services> {
   } catch {
     known = null;
   }
-  return new Services(cfg, vault, workerJobs(), known);
+  const services = new Services(cfg, vault, workerJobs(), known);
+  void services.reconnect();
+  return services;
 }
 
 const root = createRoot(document.getElementById("root")!);

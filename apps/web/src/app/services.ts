@@ -14,6 +14,7 @@ import {
   Problem,
   Reads,
   Store,
+  accountOn,
   adenaFrom,
   adenaSigner,
   connect,
@@ -68,6 +69,18 @@ export type SigningView =
 
 /** Notifications exist in this browser and the person has allowed them. */
 const browserNotificationsAllowed = (): boolean => typeof Notification !== "undefined" && Notification.permission === "granted";
+
+const RECONNECT_WAIT_MS = 5_000;
+
+/** Adena, which adds itself to the page a moment after it loads; null when it has not after a few seconds. */
+async function adenaSoon(): Promise<AdenaClient | null> {
+  for (let i = 0; i < 20; i++) {
+    const client = adenaFrom((globalThis as { adena?: unknown }).adena);
+    if (client) return client;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return null;
+}
 
 export class Services {
   readonly cfg: Config;
@@ -128,6 +141,28 @@ export class Services {
     } catch (e) {
       this.wallet.set(before);
       throw asProblem(e);
+    }
+  }
+
+  /**
+   * Picks up the wallet from the last visit without asking anything: Adena
+   * remembers the pages it is connected to. When it is locked, missing or on
+   * another wallet or network, the top bar keeps its Reconnect button.
+   */
+  async reconnect(): Promise<void> {
+    const before = this.wallet.get();
+    if (before.status !== "known" || before.kind !== "adena") return;
+    this.wallet.set({ ...before, status: "connecting" });
+    try {
+      const client = await adenaSoon();
+      if (!client) throw new Problem("wallet", "Adena is not installed in this browser.");
+      const late = new Promise<never>((_, no) => setTimeout(() => no(new Problem("wallet", "Adena did not answer.")), RECONNECT_WAIT_MS));
+      const acc = await Promise.race([accountOn(client, this.cfg.chainId), late]);
+      if (acc.address !== before.address) throw new Problem("wallet", "The active wallet in Adena changed. Connect again.");
+      this.adena = client;
+      await this.useSigner(adenaSigner(client, this.rpc, this.cfg.chainId, acc.address));
+    } catch {
+      if (this.wallet.get().status === "connecting") this.wallet.set(before);
     }
   }
 
