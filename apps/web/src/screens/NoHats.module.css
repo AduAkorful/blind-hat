@@ -1,0 +1,23 @@
+.invited {
+  padding: var(--gap-m) var(--gap-l) var(--gap-l);
+  border-radius: var(--radius);
+  background: var(--ground-hi);
+  color: var(--mute);
+}
+
+.invited h2 {
+  margin: 0 0 6px;
+  font: 600 var(--fs-h2) / 1.25 var(--sans);
+  color: var(--ink);
+}
+
+.invited p {
+  margin: 0 0 var(--gap-s);
+}
+
+.address {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-small);
+  color: var(--text);
+  user-select: all;
+}

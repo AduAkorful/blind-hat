@@ -12,6 +12,7 @@ import { Slip } from "../ui/parts/Slip.tsx";
 import { problemWords } from "../ui/words.ts";
 import { Hanging } from "./Hanging.tsx";
 import s from "./Home.module.css";
+import { NoHats } from "./NoHats.tsx";
 import { WalletCorner } from "./WalletCorner.tsx";
 
 /** `/` once this browser knows a wallet. */
@@ -49,6 +50,8 @@ export function YourHats({ address }: { address: string }) {
       ) : null}
     </li>
   );
+
+  if (rounds.value && !rounds.error && list.length === 0 && failed === 0) return <NoHats address={address} />;
 
   return (
     <Screen
@@ -91,7 +94,6 @@ export function YourHats({ address }: { address: string }) {
         </div>
       ) : null}
       {rounds.loading && !rounds.value && !rounds.error ? <p className={s.small}>Reading your hats…</p> : null}
-      {rounds.value && list.length === 0 ? <p className={s.empty}>No hats yet. Start one, or open the invitation link a host sent you.</p> : null}
       {play.length ? <ul className={s.list}>{play.map(row)}</ul> : null}
       {done.length ? (
         <>

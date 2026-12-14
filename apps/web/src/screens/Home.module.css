@@ -4,14 +4,6 @@
   color: var(--dim);
 }
 
-.empty {
-  margin: 0;
-  padding: 28px 22px;
-  border: 1px dashed var(--line);
-  color: var(--mute);
-  text-align: center;
-}
-
 .list {
   margin: 0;
   padding: 0;

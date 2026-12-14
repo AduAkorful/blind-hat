@@ -40,7 +40,7 @@ export function Landing() {
 }
 
 /** The promise, shown: unfold your own slip on a pile of slips you can't read. */
-function Example() {
+export function Example() {
   const [open, setOpen] = useState(false);
   return (
     <InHat>
@@ -68,7 +68,8 @@ const KEPT: [string, Input][] = [
   ["Secret Santa", previewInput("secret-santa-2026", "secret-santa", "ice")],
 ];
 
-function Story() {
+/** How a hat goes and what stays with you. `known` leaves out what joining takes, for someone with a wallet. */
+export function Story({ known = false }: { known?: boolean }) {
   return (
     <div className={s.story}>
       <section aria-labelledby="goes">
@@ -106,25 +107,27 @@ function Story() {
         </ul>
       </section>
 
-      <section aria-labelledby="need">
-        <h2 id="need" className={s.heading}>
-          What joining takes
-        </h2>
-        <dl className={s.needs}>
-          <div>
-            <dt>A wallet</dt>
-            <dd>Adena, in your browser. The practice round needs none.</dd>
-          </div>
-          <div>
-            <dt>No real money</dt>
-            <dd>Blind Hat runs on a gno.land test network. Whoever sets up the hat can send each person what joining costs there.</dd>
-          </div>
-          <div>
-            <dt>One visit after the draw</dt>
-            <dd>Everyone has to open their card. If someone never does, the hat is drawn again without them.</dd>
-          </div>
-        </dl>
-      </section>
+      {known ? null : (
+        <section aria-labelledby="need">
+          <h2 id="need" className={s.heading}>
+            What joining takes
+          </h2>
+          <dl className={s.needs}>
+            <div>
+              <dt>A wallet</dt>
+              <dd>Adena, in your browser. The practice round needs none.</dd>
+            </div>
+            <div>
+              <dt>No real money</dt>
+              <dd>Blind Hat runs on a gno.land test network. Whoever sets up the hat can send each person what joining costs there.</dd>
+            </div>
+            <div>
+              <dt>One visit after the draw</dt>
+              <dd>Everyone has to open their card. If someone never does, the hat is drawn again without them.</dd>
+            </div>
+          </dl>
+        </section>
+      )}
     </div>
   );
 }
