@@ -26,6 +26,8 @@ export interface Call {
   args: string[];
   /** Coins sent with the call, such as "1000000ugnot"; "" for none. */
   send?: string;
+  /** Told the transaction's hash as soon as the wallet has sent it, before it is in a block. Only Adena's signer calls it. */
+  onSent?: (hash: string) => void;
 }
 
 export interface Signer {

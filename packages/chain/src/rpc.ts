@@ -219,7 +219,7 @@ export class Rpc {
     try {
       r = await this.call("tx", { hash: toB64(bytes) });
     } catch (e) {
-      if (e instanceof RpcError && /not found/i.test(e.message)) return null;
+      if (e instanceof RpcError && /not found|could not find/i.test(e.message)) return null;
       throw e;
     }
     const rb = r.tx_result.ResponseBase;

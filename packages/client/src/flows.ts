@@ -105,9 +105,9 @@ const ctxOf = (app: App, r: RoundView, caller: string): JobContext => ({
   redraws: r.redraws,
 });
 
-const call = (app: App, signer: Signer, func: string, args: string[], send?: string): Promise<CallResult> => {
+const call = (app: App, signer: Signer, func: string, args: string[], send?: string, onSent?: (hash: string) => void): Promise<CallResult> => {
   app.log?.(`${func} from ${signer.kind}`);
-  return signer.call({ pkg: app.cfg.realm, func, args, ...(send ? { send } : {}) });
+  return signer.call({ pkg: app.cfg.realm, func, args, ...(send ? { send } : {}), ...(onSent ? { onSent } : {}) });
 };
 
 /** Sends with the session key when there is one, and with the wallet when the key cannot sign it. */
@@ -183,7 +183,16 @@ export interface NewRound extends Dates {
   referrer?: string;
 }
 
-export async function createRound(app: App, n: NewRound): Promise<{ id: number; tx: string }> {
+/** The number of the round a Create made, from its result. */
+export function roundIdOf(res: CallResult): number {
+  const ev = res.events.find((e) => e.type === "Create");
+  const id = Number(ev?.attrs.id ?? /\((\d+) uint64\)/.exec(res.data)?.[1]);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Problem("refused", "The round was made, but its number could not be read. Look for it under your rounds.");
+  return id;
+}
+
+/** onSent hears the transaction's hash before it lands, so a page can find the round again if the wait is cut short. */
+export async function createRound(app: App, n: NewRound, onSent?: (hash: string) => void): Promise<{ id: number; tx: string }> {
   const t = await now(app);
   const detective = n.detective ?? 0n;
   checkText(n.title, LIMITS.title, "title", false);
@@ -205,10 +214,9 @@ export async function createRound(app: App, n: NewRound): Promise<{ id: number; 
     "Create",
     [n.occasion, n.design ?? "", n.theme ?? "", n.title, n.rules ?? "", String(n.registerBy), String(n.drawBy), String(n.exchangeAt), String(n.revealAt), String(n.starter), String(detective), referrer],
     sent > 0n ? `${sent}ugnot` : "",
+    onSent,
   );
-  const ev = res.events.find((e) => e.type === "Create");
-  const id = Number(ev?.attrs.id ?? /\((\d+) uint64\)/.exec(res.data)?.[1]);
-  if (!Number.isSafeInteger(id) || id < 1) throw new Problem("refused", "The round was made, but its number could not be read. Look for it under your rounds.");
+  const id = roundIdOf(res);
   await app.reads.remember(app.wallet.address, id);
   return { id, tx: res.hash };
 }
@@ -261,7 +269,7 @@ export interface Invited {
  * wallet gets the round's starter amount from the gas pot. The links are kept
  * in this browser so the host can copy them again.
  */
-export async function invite(app: App, id: number, wallets: string[], links: number, base: string): Promise<Invited> {
+export async function invite(app: App, id: number, wallets: string[], links: number, base: string, onSent?: (hash: string) => void): Promise<Invited> {
   const r = await app.reads.round(id);
   const t = await now(app);
   mustHost(r, app.wallet.address);
@@ -277,7 +285,7 @@ export async function invite(app: App, id: number, wallets: string[], links: num
   keys.forEach((k, i) => packed.set(k.publicKey, 32 * i));
   // Kept before sending, so a closed tab never loses a link the realm knows.
   await keepLinks(app.vault, app.cfg.chainId, app.cfg.realm, id, keys, t);
-  const res = await call(app, app.wallet, "Invite", [String(id), list.join("\n"), toBase64(packed)]);
+  const res = await call(app, app.wallet, "Invite", [String(id), list.join("\n"), toBase64(packed)], "", onSent);
   return { tx: res.hash, links: keys.map((k) => linkUrl(base, id, k)) };
 }
 

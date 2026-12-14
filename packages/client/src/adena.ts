@@ -2,7 +2,7 @@
 // passes in the injected object; nothing here touches the DOM. The response
 // shapes were checked against Adena 1.22.5.
 import { type Rpc, Writer } from "@blind-hat/chain";
-import { Problem, realmSentence } from "./errors.ts";
+import { Problem, Unconfirmed, realmSentence } from "./errors.ts";
 import { type CallResult, type Signer, eventsOf } from "./signer.ts";
 
 /** The injected Adena response. */
@@ -123,18 +123,46 @@ export async function switchTo(client: AdenaClient, chainId: string): Promise<Ac
 const TX_WAIT_MS = 30_000;
 const TX_POLL_MS = 1_000;
 
-/** Waits for a transaction Adena sent to show in a block, and reads its result. */
-export async function landed(rpc: Rpc, hash: string, pkg: string, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<CallResult> {
+/** A sent transaction's result once a block holds it, or null while none does. Throws Problem when the chain refused it. */
+export async function sentResult(rpc: Rpc, hash: string, pkg: string): Promise<CallResult | null> {
+  const t = await rpc.tx(hash);
+  if (!t) return null;
+  if (t.error !== null) throw new Problem("refused", realmSentence(t.log.includes("panic: ") ? t.log : t.error));
+  return { hash, height: t.height, gasUsed: t.gasUsed, events: eventsOf(t.events, pkg), data: t.data };
+}
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Waits for a transaction Adena sent to show in a block, and reads its result. Throws Unconfirmed when none holds it in time. */
+export async function landed(rpc: Rpc, hash: string, pkg: string, sleep: (ms: number) => Promise<unknown> = wait): Promise<CallResult> {
   const until = Date.now() + TX_WAIT_MS;
   for (;;) {
-    const t = await rpc.tx(hash).catch(() => null);
-    if (t) {
-      if (t.error !== null) throw new Problem("refused", realmSentence(t.log.includes("panic: ") ? t.log : t.error));
-      return { hash, height: t.height, gasUsed: t.gasUsed, events: eventsOf(t.events, pkg), data: t.data };
-    }
-    if (Date.now() > until) throw new Problem("network", "The transaction was sent but has not shown in a block yet. Check again in a moment.");
+    const res = await sentResult(rpc, hash, pkg).catch((e: unknown) => {
+      // A node that does not answer says nothing about the transaction; keep looking.
+      if (e instanceof Problem) throw e;
+      return null;
+    });
+    if (res) return res;
+    if (Date.now() > until) throw new Unconfirmed(hash);
     await sleep(TX_POLL_MS);
   }
+}
+
+/** Blocks come every few seconds, so a last block this old suggests the network has stopped. */
+const STALL_AFTER_S = 120;
+const STALL_LOOK_MS = 8_000;
+
+/**
+ * When the network has stopped making blocks, the Unix time of its last one;
+ * null while it runs. An old block alone could be this computer's clock, so it
+ * also looks whether a new block comes.
+ */
+export async function stoppedSince(rpc: Pick<Rpc, "latest">, sleep: (ms: number) => Promise<unknown> = wait): Promise<number | null> {
+  const first = await rpc.latest();
+  if (Date.now() / 1000 - first.time < STALL_AFTER_S) return null;
+  await sleep(STALL_LOOK_MS);
+  const second = await rpc.latest();
+  return second.height === first.height ? first.time : null;
 }
 
 /** Sends a message list through Adena and returns the hash. Throws Problem. */
@@ -153,9 +181,14 @@ export function adenaSigner(client: AdenaClient, rpc: Rpc, chainId: string, addr
     async call(c) {
       const current = await accountOn(client, chainId);
       if (current.address !== address) throw new Problem("wallet", "The active wallet in Adena changed. Connect again.");
+      // A local chain only makes a block when something is sent, so it always looks stopped.
+      if (chainId !== "dev" && (await stoppedSince(rpc).catch(() => null)) !== null) {
+        throw new Problem("network", "The network has stopped making blocks. Nothing can be sent until it runs again.");
+      }
       const hash = await contract(client, {
         messages: [{ type: "/vm.m_call", value: { caller: address, send: c.send ?? "", pkg_path: c.pkg, func: c.func, args: c.args } }],
       });
+      c.onSent?.(hash);
       return landed(rpc, hash, c.pkg);
     },
   };

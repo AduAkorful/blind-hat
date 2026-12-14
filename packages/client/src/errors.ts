@@ -24,6 +24,15 @@ export class Problem extends Error {
   }
 }
 
+/** The wallet sent a transaction that no block holds yet. It may still land, so its hash is kept to look for it. */
+export class Unconfirmed extends Problem {
+  readonly hash: string;
+  constructor(hash: string) {
+    super("network", "The transaction was sent but has not shown in a block yet. Check again in a moment.");
+    this.hash = hash;
+  }
+}
+
 /** The sentence a realm panicked with, from a chain log or wallet message. */
 export function realmSentence(log: string): string {
   const marker = "panic: ";
