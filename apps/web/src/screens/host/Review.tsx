@@ -1,8 +1,9 @@
 // The last step of `/new`: the invitation as guests will get it, who it goes
 // to, what it costs, and the two approvals that send it. A step the wallet has
-// sent is followed until a block holds it, so it is never sent twice by mistake.
+// sent is followed until a block holds it, and one this page lost track of is
+// looked for first, so nothing is sent twice by mistake.
 import type { DesignsView } from "@blind-hat/chain";
-import { RELAY_FEE, Unconfirmed, flows, gnot, keptLinks, linkKeyHex, linkUrl, potPreview, sentResult, stoppedSince } from "@blind-hat/client";
+import { type Earlier, RELAY_FEE, Unconfirmed, earlierHat, earlierInvitations, flows, gnot, keptLinks, linkKeyHex, linkUrl, potPreview, sentResult, stoppedSince } from "@blind-hat/client";
 import { designs } from "@blind-hat/ornament";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { asProblem } from "../../app/services.ts";
@@ -132,6 +133,38 @@ export function Review({ d, list, now, eyebrow, onEdit, made, setMade, sent, set
     }
   };
 
+  const next = newRoundOf(d, plan.gasPot);
+  const earlier = (id: number | null): Promise<Earlier | null> => (id === null ? earlierHat(sv.reads, w.address!, next) : earlierInvitations(sv.reads, w.address!, id));
+
+  // Picks up a step this page doesn't know was sent: from another tab, or before a reload lost it.
+  const minute = Math.floor(now / 60);
+  const idle = sent === null && !running;
+  const lookFor = useRef(earlier);
+  lookFor.current = earlier;
+  const pickUp = useRef<(f: Earlier, height: number) => void>(() => {});
+  pickUp.current = (f, height) => {
+    job.reset();
+    setRefused(null);
+    if (f.state === "queued") return setSent({ what: made === null ? "round" : "invitations", hash: f.hash, height });
+    void sv.reads.remember(w.address!, f.id);
+    setMade(f.id);
+    if (f.invited) void openLinks(f.id).then((links) => onMade({ id: f.id, links, wallets: others.length }));
+  };
+  useEffect(() => {
+    if (!idle || !w.address) return;
+    let live = true;
+    void (async () => {
+      const { height } = await sv.reads.latest();
+      const found = await lookFor.current(made);
+      if (live && found) pickUp.current(found, height);
+    })().catch(() => {
+      // Asked again in a minute, and always before anything is sent.
+    });
+    return () => {
+      live = false;
+    };
+  }, [sv, w.address, idle, made, minute]);
+
   const send = () => {
     setRefused(null);
     void job
@@ -149,9 +182,21 @@ export function Review({ d, list, now, eyebrow, onEdit, made, setMade, sent, set
           }
         };
         let id = made;
+        p({ step: "Checking it wasn't sent before" });
+        const found = await earlier(id);
+        if (found?.state === "queued") {
+          setSent({ what: id === null ? "round" : "invitations", hash: found.hash, height });
+          throw new Unconfirmed(found.hash);
+        }
+        if (found) {
+          id = found.id;
+          await sv.reads.remember(app.wallet.address, id);
+          setMade(id);
+          if (found.invited) return { id, links: await openLinks(id), wallets: others.length };
+        }
         if (id === null) {
           p({ step: "Making the hat" });
-          id = (await step("round", (onSent) => flows.createRound(app, newRoundOf(d, plan.gasPot), onSent))).id;
+          id = (await step("round", (onSent) => flows.createRound(app, next, onSent))).id;
           setMade(id);
         }
         p({ step: "Sending the invitations" });
