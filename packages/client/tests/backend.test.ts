@@ -31,4 +31,9 @@ describe("the checking service", () => {
     await r.remember(me, 2);
     expect((await r.walletRounds(me)).map((w) => w.id)).toEqual([2]);
   });
+
+  it("says when the list may be short because it did not answer", async () => {
+    expect((await reads(asleep()).walletRoundViews(me)).serviceDown).toBe(true);
+    expect((await reads(service([{ id: 1, title: "Hat 1" }])).walletRoundViews(me)).serviceDown).toBe(false);
+  });
 });

@@ -112,13 +112,20 @@ export class Reads {
 
   /** The wallet's rounds: from the service when it answers, plus any this browser remembers that it has not read yet. */
   async walletRounds(wallet: string): Promise<WalletRound[]> {
+    return (await this.listRounds(wallet)).list;
+  }
+
+  /** As `walletRounds`, and whether a service that should have answered did not, so the list may be short. */
+  private async listRounds(wallet: string): Promise<{ list: WalletRound[]; serviceDown: boolean }> {
     let known: WalletRound[] = [];
+    let serviceDown = false;
     if (this.backend) {
       try {
         known = await this.backend.walletRounds(wallet);
         for (const r of known) await this.remember(wallet, r.id);
       } catch {
-        // the rounds this browser knows will do
+        // the rounds this browser knows will do, and the reader is told the list may be short
+        serviceDown = true;
       }
     }
     const missing = (await this.remembered(wallet)).filter((id) => !known.some((r) => r.id === id));
@@ -134,19 +141,19 @@ export class Reads {
         roles: [...(r.host === wallet ? ["host"] : []), ...(r.members.some((m) => m.addr === wallet) ? ["member"] : [])],
         exchangeAt: r.exchangeAt,
       }));
-    return [...known, ...read];
+    return { list: [...known, ...read], serviceDown };
   }
 
   /** The wallet's rounds in full, a few at a time; a round that cannot be read is counted, not fatal. */
-  async walletRoundViews(wallet: string): Promise<{ rounds: RoundView[]; failed: number }> {
-    const list = await this.walletRounds(wallet);
+  async walletRoundViews(wallet: string): Promise<{ rounds: RoundView[]; failed: number; serviceDown: boolean }> {
+    const { list, serviceDown } = await this.listRounds(wallet);
     const views: (RoundView | null)[] = new Array(list.length).fill(null);
     let next = 0;
     const worker = async () => {
       for (let i = next++; i < list.length; i = next++) views[i] = await this.round(list[i]!.id).catch(() => null);
     };
     await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker));
-    return { rounds: views.filter((r): r is RoundView => r !== null), failed: views.filter((r) => r === null).length };
+    return { rounds: views.filter((r): r is RoundView => r !== null), failed: views.filter((r) => r === null).length, serviceDown };
   }
 
   /** The wallet's notices: from the service, else worked out here from the rounds this browser knows. */
