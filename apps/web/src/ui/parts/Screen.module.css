@@ -47,16 +47,37 @@
   text-underline-offset: 8px;
 }
 
+.links {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-l);
+  min-width: 0;
+}
+
 @media (min-width: 760px) {
-  .hats {
+  .links {
     margin-left: var(--gap-m);
+    gap: var(--gap-xl);
   }
 }
 
-/* The link to your hats, the bell and the wallet leave a phone no room for the name; the mark stays. */
+/* The top bar's links, the bell and the wallet leave a phone no room for the name; the mark stays. */
 @media (max-width: 479px) {
   .bar {
     gap: var(--gap-s);
+  }
+
+  .links {
+    gap: var(--gap-s);
+  }
+
+  /* With "Your hats" there, How it works is left to the pages' own links. */
+  .hats + .how {
+    display: none;
+  }
+
+  .hats {
+    font-size: 15px;
   }
 
   /* Two buttons and the bell side by side: the host's own, and Reconnect. */
@@ -69,7 +90,7 @@
     font-size: 14px;
   }
 
-  .bar:has(.hats) .name {
+  .name {
     position: absolute;
     width: 1px;
     height: 1px;

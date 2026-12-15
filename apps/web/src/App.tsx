@@ -3,7 +3,8 @@ import { useRoute } from "./app/route.tsx";
 import type { Route } from "./app/routes.ts";
 import { Toasts } from "./ui/parts/Toast.tsx";
 import { CrashGuard } from "./screens/Crash.tsx";
-import { Home } from "./screens/Home.tsx";
+import { Hats } from "./screens/Hats.tsx";
+import { Landing } from "./screens/Landing.tsx";
 import { Missing } from "./screens/Missing.tsx";
 import { RoundScreen } from "./screens/round/RoundScreen.tsx";
 import { HostScreen } from "./screens/host/HostRoom.tsx";
@@ -25,6 +26,7 @@ const TestKeys: ComponentType | null =
 
 const TITLES: Record<Route["name"], string> = {
   home: "Blind Hat",
+  hats: "Your hats · Blind Hat",
   practice: "Practice round · Blind Hat",
   how: "How it works · Blind Hat",
   new: "Start a hat · Blind Hat",
@@ -42,7 +44,9 @@ const TITLES: Record<Route["name"], string> = {
 function screenFor(r: Route) {
   switch (r.name) {
     case "home":
-      return <Home />;
+      return <Landing />;
+    case "hats":
+      return <Hats />;
     case "round":
       return <RoundScreen id={r.id} link={r.link} />;
     case "check":

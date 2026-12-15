@@ -3,7 +3,7 @@
 import type { RoundView } from "@blind-hat/chain";
 import { dateLine } from "../ui/parts/DateLine.tsx";
 import { activeOf, opensOf, stageOf } from "./stage.ts";
-import { occasionWords } from "../ui/words.ts";
+import { DATE_LABELS, occasionWords } from "../ui/words.ts";
 
 export interface HatLine {
   /** "play" while the hat still has something to do; "done" once it is over or this wallet is out. */
@@ -40,7 +40,7 @@ export function hatLine(round: RoundView, me: string, now: number): HatLine {
     case "requested":
       return play("Waiting for the host to approve you.");
     case "join":
-      return play(`You're invited. ${closes}.`, true);
+      return play(round.host === me ? `You're hosting and playing. Put your own card in. ${closes}.` : `You're invited. ${closes}.`, true);
     case "again":
       return play("Shuffle your card in again.", true);
     case "mix":
@@ -75,3 +75,50 @@ export function hatLine(round: RoundView, me: string, now: number): HatLine {
 
 /** Whether a hat is worth a group page: it finished with an ornament made. */
 export const hasGroup = (round: RoundView): boolean => !round.cancelled && round.startedAt !== 0;
+
+/** The one step a hat's card leads to: a button's words and where it goes. */
+export function nextStep(round: RoundView, me: string, now: number): { label: string; to: string } {
+  const at = `/r/${round.id}`;
+  const st = stageOf({ round, me, link: null, now });
+  switch (st.kind) {
+    case "join":
+      return { label: "Put your card in", to: at };
+    case "again":
+      return { label: "Shuffle your card in again", to: at };
+    case "mix":
+      return { label: "Shuffle the hat", to: at };
+    case "asked-to-leave":
+      return { label: "Step out", to: at };
+    case "host":
+      return { label: "Open the host room", to: `${at}/host` };
+    case "open":
+      return { label: "Open your card", to: at };
+    case "drawn":
+      switch (st.phase) {
+        case "person":
+          return { label: "See your person", to: at };
+        case "guess":
+          return { label: `Guess your ${occasionWords(round.occasion).giver}`, to: at };
+        case "keep":
+          return { label: "Make your keepsake", to: at };
+        case "reveal":
+          return { label: "Reveal your card", to: at };
+        case "night":
+          return { label: "See reveal night", to: at };
+      }
+      break;
+  }
+  return { label: "See the hat", to: at };
+}
+
+/** A hat's dates in order, with which one is next. Reveal night is left out when the hat has none. */
+export function hatDates(round: RoundView, now: number): { key: keyof typeof DATE_LABELS; at: number; state: "past" | "next" | "later" }[] {
+  const all = [
+    ["registerBy", round.registerBy],
+    ["drawBy", round.drawBy],
+    ["exchangeAt", round.exchangeAt],
+    ...(round.revealAt > round.exchangeAt ? [["revealAt", round.revealAt]] : []),
+  ] as [keyof typeof DATE_LABELS, number][];
+  const next = all.findIndex(([, at]) => at > now);
+  return all.map(([key, at], i) => ({ key, at, state: next === -1 || i < next ? "past" : i === next ? "next" : "later" }));
+}

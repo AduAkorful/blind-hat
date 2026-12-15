@@ -34,14 +34,21 @@ export interface ScreenProps {
   children?: ReactNode;
 }
 
-/** The way to your hats from any page, once this browser knows a wallet. */
-function HatsLink() {
-  const home = useRoute().name === "home";
-  if (!useWallet().address) return null;
+/** The top bar's pages: your hats once this browser knows a wallet, and how it works for everyone. */
+function BarLinks() {
+  const route = useRoute().name;
+  const known = !!useWallet().address;
   return (
-    <Link to="/" className={s.hats} aria-current={home ? "page" : undefined}>
-      Your hats
-    </Link>
+    <span className={s.links}>
+      {known ? (
+        <Link to="/hats" className={s.hats} aria-current={route === "hats" ? "page" : undefined}>
+          Your hats
+        </Link>
+      ) : null}
+      <Link to="/how" className={`${s.hats} ${s.how}`} aria-current={route === "how" ? "page" : undefined}>
+        How it works
+      </Link>
+    </span>
   );
 }
 
@@ -78,7 +85,7 @@ export function Screen({ layout = "center", eyebrow, title, lede, art, artFirst,
           <Mark />
           <span className={s.name}>Blind Hat</span>
         </Link>
-        {corner ? <HatsLink /> : null}
+        <BarLinks />
         {corner ? <div className={s.corner}>{corner}</div> : null}
       </nav>
       <main className={[s.page, s[layout], artFirst ? s.artFirst : "", artRight ? s.artRight : ""].join(" ")} id="main" tabIndex={-1}>

@@ -30,7 +30,7 @@ export function Message({ round, stage }: RoundProps & { stage: Stage }) {
         </InHat>
       }
       artFirst
-      foot={<Button onClick={() => navigate("/")}>Go to your hats</Button>}
+      foot={<Button onClick={() => navigate("/hats")}>Go to your hats</Button>}
     />
   );
 }

@@ -4,6 +4,7 @@ import { howPath, linkFromHash, parseRoute, pathOf, practicePath } from "../src/
 describe("parseRoute", () => {
   it("reads every address the app has", () => {
     expect(parseRoute("/")).toEqual({ name: "home" });
+    expect(parseRoute("/hats")).toEqual({ name: "hats" });
     expect(parseRoute("/practice")).toEqual({ name: "practice", occasion: null, from: null, link: null });
     expect(parseRoute("/new")).toEqual({ name: "new", from: null });
     expect(parseRoute("/new", "#again=4")).toEqual({ name: "new", from: 4 });

@@ -139,3 +139,209 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* The hat that needs you most, as an unfolded slip. */
+.next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-s);
+  padding: var(--gap-xl) var(--gap-l);
+}
+
+.nextEyebrow {
+  margin: 0;
+  font: 500 var(--fs-eyebrow) / 1 var(--sans);
+  color: var(--mute);
+}
+
+.nextTitle {
+  margin: 0;
+  font: 400 clamp(44px, 7vw, 64px) / 1 var(--hand);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.nextLine {
+  margin: 0;
+  max-width: 44ch;
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  width: 100%;
+  margin: var(--gap-m) 0 0;
+  padding: var(--gap-m) 0 0;
+  list-style: none;
+  border-top: 1px dashed var(--line);
+}
+
+.track li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+/* The line between the dots. */
+.track li + li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+  opacity: 0.4;
+}
+
+.track .at-past + li::before,
+.track .at-past::before {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.dot {
+  position: relative;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--paper);
+}
+
+.at-past .dot {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.at-next .dot {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 5px rgb(255 122 82 / 22%);
+}
+
+.trackLabel {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.trackDate {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.at-past .trackDate {
+  color: var(--mute);
+  font-weight: 500;
+}
+
+.people {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-xs);
+  margin-top: var(--gap-s);
+}
+
+.slips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slipIn,
+.slipOut {
+  width: 38px;
+  height: 26px;
+  border-radius: 2px;
+  transform: rotate(var(--r, 0deg));
+}
+
+.slipIn {
+  background: linear-gradient(var(--c) 49%, color-mix(in srgb, var(--c) 78%, #000) 50%, var(--c) 56%);
+  box-shadow: 0 2px 4px rgb(43 18 51 / 25%);
+}
+
+.slipOut {
+  border: 2px dashed #8d7290;
+  background: rgb(43 18 51 / 4%);
+}
+
+.peopleLine {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+
+.nextActions {
+  /* A secondary button on paper: an outline in ink, not a plum block. */
+  --ground: transparent;
+  --ground-hi: rgb(43 18 51 / 7%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+  width: min(100%, 340px);
+  margin-top: var(--gap-m);
+}
+
+.thumbSlip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 40px;
+  border-radius: 3px;
+  background: linear-gradient(var(--c) 49%, color-mix(in srgb, var(--c) 80%, #000) 50%, var(--c) 58%);
+  box-shadow: 0 3px 8px rgb(12 2 16 / 40%);
+  transform: rotate(var(--r));
+  font: 400 30px / 1 var(--hand);
+  color: var(--paper-ink);
+}
+
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--gap-m);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--fs-small);
+}
+
+.how strong {
+  color: var(--ink);
+  font-size: var(--fs-body);
+}
+
+.how:hover strong {
+  color: var(--accent-hi);
+}
+
+@media (max-width: 479px) {
+  .next {
+    padding: var(--gap-l) var(--gap-m);
+  }
+
+  .trackLabel {
+    min-height: 2.6em;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .trackDate {
+    font-size: 13px;
+  }
+}

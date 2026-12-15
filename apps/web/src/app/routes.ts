@@ -1,8 +1,10 @@
 // The app's addresses, parsed with no React and no browser, so tests can read them.
 
 export type Route =
-  /** A stranger's landing, or "Your hats" when this browser knows a wallet. */
+  /** The landing page, for everyone. */
   | { name: "home" }
+  /** Every hat the wallet is in. */
+  | { name: "hats" }
   /**
    * The practice round. `occasion` picks its words and ornament; `from` is the
    * round whose invitation led here, with its link key, so the end can lead back.
@@ -92,6 +94,8 @@ export function parseRoute(pathname: string, hash = ""): Route {
       return { name: "how", ...originFromHash(hash) };
     case "/new":
       return { name: "new", from: againFromHash(hash) };
+    case "/hats":
+      return { name: "hats" };
     case "/me":
       return { name: "me" };
     case "/notices":
