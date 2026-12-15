@@ -57,6 +57,7 @@ export {
   readDesigns,
   readRound,
   readWallet,
+  recentRounds,
   realmCall,
   realmPath,
   requestArgs,

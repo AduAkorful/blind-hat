@@ -191,6 +191,28 @@ export function roundIdOf(res: CallResult): number {
   return id;
 }
 
+/** A round's Create arguments, in the realm's order. */
+export const createArgs = (n: NewRound): string[] => [
+  n.occasion,
+  n.design ?? "",
+  n.theme ?? "",
+  n.title,
+  n.rules ?? "",
+  String(n.registerBy),
+  String(n.drawBy),
+  String(n.exchangeAt),
+  String(n.revealAt),
+  String(n.starter),
+  String(n.detective ?? 0n),
+  n.referrer ?? "",
+];
+
+/** The coins a Create carries: both pots. */
+export function createCoins(n: NewRound): string {
+  const sent = n.gasPot + (n.detective ?? 0n);
+  return sent > 0n ? `${sent}ugnot` : "";
+}
+
 /** onSent hears the transaction's hash before it lands, so a page can find the round again if the wait is cut short. */
 export async function createRound(app: App, n: NewRound, onSent?: (hash: string) => void): Promise<{ id: number; tx: string }> {
   const t = await now(app);
@@ -207,15 +229,7 @@ export async function createRound(app: App, n: NewRound, onSent?: (hash: string)
   const d = await app.reads.designs();
   if (!d.occasions.some((o) => o.key === n.occasion)) refuse("That occasion is not on the list.");
 
-  const sent = n.gasPot + detective;
-  const res = await call(
-    app,
-    app.wallet,
-    "Create",
-    [n.occasion, n.design ?? "", n.theme ?? "", n.title, n.rules ?? "", String(n.registerBy), String(n.drawBy), String(n.exchangeAt), String(n.revealAt), String(n.starter), String(detective), referrer],
-    sent > 0n ? `${sent}ugnot` : "",
-    onSent,
-  );
+  const res = await call(app, app.wallet, "Create", createArgs(n), createCoins(n), onSent);
   const id = roundIdOf(res);
   await app.reads.remember(app.wallet.address, id);
   return { id, tx: res.hash };

@@ -226,6 +226,12 @@ export class Rpc {
     return { height: Number(r.height), index: r.index, error: errorOf(rb), log: rb.Log, gasUsed: BigInt(r.tx_result.GasUsed ?? 0), events: rb.Events ?? [], data: text(rb.Data) };
   }
 
+  /** The transactions waiting to go into a block, as this node sees them (a hundred at most). */
+  async queue(): Promise<Uint8Array[]> {
+    const r = await this.call<{ txs: string[] | null }>("unconfirmed_txs", { limit: "100" });
+    return (r.txs ?? []).map((t) => b64(t));
+  }
+
   /** The latest block's height and time (unix seconds). */
   async latest(): Promise<{ height: number; time: number }> {
     const s = await this.call<{ sync_info: { latest_block_height: string; latest_block_time: string } }>("status", {});

@@ -140,6 +140,12 @@ export async function readRound(rpc: Rpc, pkg: string, id: number): Promise<Roun
   return JSON.parse(s) as RoundView;
 }
 
+/** The newest rounds on the realm's home page (twenty at most), newest first, with titles as the page escapes them. */
+export async function recentRounds(rpc: Pick<Rpc, "qrender">, pkg: string): Promise<{ id: number; title: string }[]> {
+  const page = await rpc.qrender(pkg, "");
+  return [...page.matchAll(/^- \[(.*)\]\(:round\/(\d+)\): [^\n]*$/gm)].map((m) => ({ id: Number(m[2]), title: m[1]! }));
+}
+
 /** Occasions, designs and awards, as `Render("api/designs")` gives them. */
 export interface DesignsView {
   occasions: { key: string; label: string; default: string }[];
