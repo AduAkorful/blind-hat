@@ -122,7 +122,7 @@ func (p JoinParts) Mix() MixParts { return p.mix }
 // JoinMixInput is the hat the joiner mixed: every card of prev with its locked
 // c2, then the joiner's card (identity, name point, tag). It fails if a locked
 // c2 is not a point.
-func JoinMixInput(ref RoundRef, prev Hat, address string, p JoinParts) (Hat, bool) {
+func JoinMixInput(ref RoundRef, prev Hat, addr string, p JoinParts) (Hat, bool) {
 	n := len(prev.Cards)
 	if p.Locks() != n {
 		return Hat{}, false
@@ -135,7 +135,7 @@ func JoinMixInput(ref RoundRef, prev Hat, address string, p JoinParts) (Hat, boo
 		}
 		cards[k] = Card{C1: c.C1, C2: c2, Tag: c.Tag}
 	}
-	cards[n] = Card{C2: NamePoint(ref, address), Tag: p.Tag}
+	cards[n] = Card{C2: NamePoint(ref, addr), Tag: p.Tag}
 	return Hat{Base: prev.Base, LockSum: Add(prev.LockSum, p.Y), Cards: cards}, true
 }
 
@@ -245,6 +245,6 @@ func OwnershipIndex(proof []byte) (int, bool) {
 
 // RequestMessage is the bytes a link key signs for a request, as
 // packages/crypto builds them. The realm checks it with crypto/ed25519.
-func RequestMessage(ref RoundRef, address, name string) []byte {
-	return newTranscript("request").ref(ref).str(address).str(name).buf
+func RequestMessage(ref RoundRef, addr, name string) []byte {
+	return newTranscript("request").ref(ref).str(addr).str(name).buf
 }

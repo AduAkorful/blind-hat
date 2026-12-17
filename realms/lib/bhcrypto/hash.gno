@@ -102,8 +102,8 @@ func HashToScalar(msg []byte) Scalar {
 }
 
 // NamePoint is a member's name point M, which the realm builds itself.
-func NamePoint(ref RoundRef, address string) Point {
-	return Mul(Generator(), HashToScalar(newTranscript("name").ref(ref).str(address).buf))
+func NamePoint(ref RoundRef, addr string) Point {
+	return Mul(Generator(), HashToScalar(newTranscript("name").ref(ref).str(addr).buf))
 }
 
 // Card is one card: the encrypted name point (C1, C2) and its owner's tag.
