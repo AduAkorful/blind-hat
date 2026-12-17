@@ -4,7 +4,7 @@ Draw names for gifts, online, with nobody able to peek. Not the host, not the se
 
 Most gift swaps have one person who knows everything: whoever made the list. Blind Hat has no list. Each person's own browser locks and shuffles the cards as they join, and everyone learns one name: who they give to. It runs on [gno.land](https://gno.land), so anyone can check that the draw was fair.
 
-**[Try a practice round](https://blind-hat.vercel.app/practice)**: it takes about a minute and needs no wallet.
+**[Watch the demo](https://youtu.be/65r_L8EM1ik)** (2 min 28 s), or **[try a practice round](https://blind-hat.vercel.app/practice)**: it takes about a minute and needs no wallet.
 
 ## How a round goes
 
@@ -27,15 +27,15 @@ What is public: who is in a round, their names and wishes, guesses, and who gave
 
 ## Status
 
-Live on Gno.land's Onyx testnet. It uses test GNOT only and has not been audited.
+Live on Gno.land mainnet (`gnoland-1`). It uses real GNOT and has not been audited. The same realm also runs on the Onyx testnet.
 
 | What | Where |
 | --- | --- |
 | App | [blind-hat.vercel.app](https://blind-hat.vercel.app) |
-| Realm | [`gno.land/r/g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/blindhat/v1`](https://onyx.testnets.gno.land/r/g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/blindhat/v1) |
+| Realm | [`gno.land/r/g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/blindhat/v1`](https://gno.land/r/g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/blindhat/v1) (testnet copy on [Onyx](https://onyx.testnets.gno.land/r/g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/blindhat/v1)) |
 | Checking service | [blind-hat-checker.onrender.com](https://blind-hat-checker.onrender.com/healthz) |
 
-A real round needs the [Adena](https://www.adena.app) wallet in your browser. Whole rounds have been played on a local chain, from the first invitation to the keepsakes. The first round on Onyx is under way.
+A real round needs the [Adena](https://www.adena.app) wallet in your browser. Whole rounds have been played on a local chain, from the first invitation to the keepsakes.
 
 ## Layout
 
@@ -72,7 +72,7 @@ Use Node 22.18 or newer and the official **Gno v1.8.0-rc.1** tools ([release](ht
 | Run the backend | `npm run dev -w @blind-hat/backend` |
 | Realm tests and lint | `GNO=… GNOROOT=… scripts/test-realms` |
 | Deployable realms for a publisher | `scripts/prepare-realms <publisher-address> <out-dir>` |
-| Upload to Onyx (see what it would cost first) | `scripts/upload-onyx <key-name> --dry-run`, then without `--dry-run`; add `--rehearsal` for a second copy of the realm with short waits |
+| Upload (see what it would cost first) | `scripts/upload-realms <key-name> --network onyx|mainnet --dry-run`, then without `--dry-run`; on Onyx, `--rehearsal` adds a second copy of the realm with short waits |
 
 ### Check a round yourself
 

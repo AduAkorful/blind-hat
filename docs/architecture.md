@@ -195,4 +195,4 @@ node apps/check/src/main.ts 1 --network onyx --realm gno.land/r/<publisher>/blin
 
 ## Networks
 
-Gno sources use gnodev's default test1 address, so tests run in place. `scripts/prepare-realms` rewrites it to the publisher's address for a deployment.
+Gno sources use gnodev's default test1 address, so tests run in place. `scripts/prepare-realms` rewrites it to the publisher's address for a deployment. `scripts/upload-realms` uploads that copy to Onyx or mainnet; the network is always named, and `packages/chain` knows both (`onyx-1`, `gnoland-1`).
