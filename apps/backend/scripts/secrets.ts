@@ -3,7 +3,10 @@
 // (gitignored, readable only by you), ready to paste into the host's environment
 // settings. It prints the address to fund, never a secret.
 //
-//   npm run secrets -w @blind-hat/backend -- <surreal-cloud-instance>
+//   npm run secrets -w @blind-hat/backend -- <surreal-cloud-instance> [database]
+//
+// The database is named for the chain the service follows (default "onyx"; use "mainnet" for mainnet),
+// so two services never share an index.
 //
 // Needs the `surreal` CLI signed in to Surreal Cloud (SURREAL_BIN to name the binary).
 // Run again while the file is there, it keeps the wallet and the password. Once the file is
@@ -17,12 +20,12 @@ import { addressOf, keyFromHex, keyToHex, newKey, publicKeyOf } from "@blind-hat
 import { closeSurreal, connectSurreal } from "../src/surreal.ts";
 
 const NS = "blindhat";
-const DB = "onyx";
+const DB = process.argv[3] || "onyx";
 const USER = "checker";
 
 const instance = process.argv[2];
-if (!instance || !/^[\w-]+$/.test(instance)) {
-  console.error("Usage: npm run secrets -w @blind-hat/backend -- <surreal-cloud-instance>");
+if (!instance || !/^[\w-]+$/.test(instance) || !/^[\w-]+$/.test(DB)) {
+  console.error("Usage: npm run secrets -w @blind-hat/backend -- <surreal-cloud-instance> [database]");
   process.exit(2);
 }
 
