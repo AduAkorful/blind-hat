@@ -7,7 +7,7 @@ registration, mix and leave in the current hat and, after the start, each
 member's Open. Sends nothing and holds no key.
 
 options:
-  --network local|onyx   which chain (default: local)
+  --network local|onyx|mainnet   which chain (default: local)
   --rpc URL              an RPC endpoint, in place of the network's
   --chain-id ID          the chain id, in place of the network's
   --realm PATH           the realm's package path (default on local: gnodev's test1 deployment)

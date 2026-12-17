@@ -13,6 +13,7 @@ export interface Network {
 export const NETWORKS: Record<string, Network> = {
   local: { rpc: "http://127.0.0.1:26657", chainId: "dev" },
   onyx: { rpc: "https://rpc.onyx.testnets.gno.land:443", chainId: "onyx-1" },
+  mainnet: { rpc: "https://rpc.gno.land:443", chainId: "gnoland-1" },
 };
 
 /** gnodev's default test1 address, which the sources use. */
